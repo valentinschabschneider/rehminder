@@ -114,7 +114,8 @@ internal fun PlaceSheet(
             Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().imePadding().padding(bottom = 16.dp),
         ) {
             if (adding) {
-                AddPlace(viewModel, permissions, request ?: PlaceRequest(), onAdded = { adding = false })
+                // The new place is chosen, so there is nothing left to pick. "When I leave" stays one tap away on the form.
+                AddPlace(viewModel, permissions, request ?: PlaceRequest(), onAdded = onClose)
             } else {
                 ChoosePlace(viewModel, draft, onAdd = { adding = true }, onClose)
             }
