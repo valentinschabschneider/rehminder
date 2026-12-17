@@ -55,6 +55,16 @@ interface ReminderDao {
     @Query("SELECT COUNT(*) FROM places WHERE id = :id")
     suspend fun countPlaces(id: String): Int
 
+    /** How the most recently changed trip travels. */
+    @Query(
+        """
+        SELECT travel_mode FROM reminders
+        WHERE travel_mode IS NOT NULL AND deleted_at IS NULL
+        ORDER BY updated_at DESC LIMIT 1
+        """,
+    )
+    suspend fun lastTravelMode(): String?
+
     @Query("SELECT created_at FROM reminders WHERE id = :id")
     suspend fun createdAt(id: String): Long?
 

@@ -36,6 +36,10 @@ class ReminderRepository(
 
     suspend fun find(id: String): Reminder? = reminders.first().find { it.id == id }
 
+    /** How the user travelled on their last trip, the default for the next one. */
+    suspend fun usualTravelMode(): TravelMode =
+        dao.lastTravelMode()?.let { stored -> TravelMode.entries.find { it.storedName == stored } } ?: TravelMode.Transit
+
     /** Also stores a one-time place, which only exists once its reminder is saved. */
     suspend fun save(reminder: Reminder) {
         val place = reminder.place

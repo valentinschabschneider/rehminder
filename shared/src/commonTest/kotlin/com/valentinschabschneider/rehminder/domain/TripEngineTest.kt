@@ -91,4 +91,11 @@ class TripEngineTest {
         engine.save(trip)
         assertEquals(emptyList(), phone.watched)
     }
+
+    @Test
+    fun nextTripTravelsLikeTheLastOne() = runTest {
+        assertEquals(TravelMode.Transit, repository.usualTravelMode())
+        engine.save(trip.copy(trip = trip.trip!!.copy(mode = TravelMode.Drive)))
+        assertEquals(TravelMode.Drive, repository.usualTravelMode())
+    }
 }

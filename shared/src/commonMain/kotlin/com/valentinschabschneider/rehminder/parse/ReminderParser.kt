@@ -85,7 +85,12 @@ class ReminderParser(private val supabase: SupabaseClient, private val clock: Cl
  * A saved place is used directly; any other place has to be picked in the place search.
  * A trigger without a place stays as it is: it is applied when the user picks the place.
  */
-fun Reminder.understood(parsed: ParsedReminder, savedPlaces: List<Place>): Understood {
+/** [usualMode] is how the user travelled last time, for a trip sentence that doesn't say. */
+fun Reminder.understood(
+    parsed: ParsedReminder,
+    savedPlaces: List<Place>,
+    usualMode: TravelMode = TravelMode.Transit,
+): Understood {
     val saved = parsed.place?.takeIf { it.kind == "saved" }?.name?.let { name ->
         savedPlaces.firstOrNull { it.name.equals(name.trim(), ignoreCase = true) }
     }
@@ -127,7 +132,7 @@ fun Reminder.understood(parsed: ParsedReminder, savedPlaces: List<Place>): Under
         if (filled.notBefore != notBefore || filled.deadline != deadline) filled.copy(trip = null) else filled
     } else {
         val trip = trip?.copy(arriveBy = arriveBy, mode = mode ?: trip.mode)
-            ?: Trip(arriveBy, mode ?: TravelMode.Transit)
+            ?: Trip(arriveBy, mode ?: usualMode)
         filled.copy(trip = trip, notBefore = null, deadline = null, placeTrigger = PlaceTrigger.Arrive)
     }
     return Understood(reminder, request)

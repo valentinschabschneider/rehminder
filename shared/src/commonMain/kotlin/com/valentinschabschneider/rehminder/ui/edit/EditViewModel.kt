@@ -13,7 +13,6 @@ import com.valentinschabschneider.rehminder.domain.Place
 import com.valentinschabschneider.rehminder.domain.PlaceTrigger
 import com.valentinschabschneider.rehminder.domain.Reminder
 import com.valentinschabschneider.rehminder.domain.ReminderEngine
-import com.valentinschabschneider.rehminder.domain.TravelMode
 import com.valentinschabschneider.rehminder.domain.Trip
 import com.valentinschabschneider.rehminder.domain.TripCheck
 import com.valentinschabschneider.rehminder.domain.TripPlanner
@@ -139,10 +138,12 @@ class EditViewModel(
     }
 
     /** Turns the reminder into "be at the place by a time", or back. */
-    fun setTrip(on: Boolean) = change {
-        if (!on) return@change it.copy(trip = null)
-        val trip = Trip(arriveBy = nextFullHour(Clock.System.now()), mode = TravelMode.Transit)
-        it.copy(trip = trip, notBefore = null, deadline = null, placeTrigger = PlaceTrigger.Arrive)
+    fun setTrip(on: Boolean) {
+        if (!on) return change { it.copy(trip = null) }
+        viewModelScope.launch {
+            val trip = Trip(arriveBy = nextFullHour(Clock.System.now()), mode = repository.usualTravelMode())
+            change { it.copy(trip = trip, notBefore = null, deadline = null, placeTrigger = PlaceTrigger.Arrive) }
+        }
     }
 
     private val mutableUnderstanding = MutableStateFlow(Understanding.Idle)
@@ -165,7 +166,7 @@ class EditViewModel(
                 mutableUnderstanding.value = Understanding.Failed
                 return@launch
             }
-            val result = current.understood(parsed, saved)
+            val result = current.understood(parsed, saved, repository.usualTravelMode())
             if (result.reminder == current && result.placeRequest == null) {
                 mutableUnderstanding.value = Understanding.NothingUnderstood
                 return@launch
