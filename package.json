@@ -1,0 +1,19 @@
+{
+  "name": "rehminder",
+  "private": true,
+  "type": "module",
+  "description": "Local Supabase tooling for Rehminder",
+  "scripts": {
+    "fn:serve": "supabase functions serve --env-file supabase/functions/.env",
+    "fn:test": "node --test supabase/functions/parse-reminder/draft.test.ts",
+    "fn:samples": "node supabase/functions/parse-reminder/run-samples.ts",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "db:test": "supabase test db",
+    "db:lint": "supabase db lint --schema public --level warning --fail-on warning"
+  },
+  "devDependencies": {
+    "supabase": "^3.7.0"
+  }
+}

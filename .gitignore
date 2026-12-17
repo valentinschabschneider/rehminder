@@ -1,0 +1,25 @@
+.env
+
+# Secrets and machine-specific settings
+.env.*
+!.env.example
+local.properties
+*.jks
+*.keystore
+
+# Build output
+.gradle/
+.kotlin/
+build/
+node_modules/
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# iOS
+xcuserdata/
+
+# Passwords for the release signing key
+keystore.properties

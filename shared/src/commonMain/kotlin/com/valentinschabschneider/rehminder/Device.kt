@@ -1,0 +1,40 @@
+package com.valentinschabschneider.rehminder
+
+import com.valentinschabschneider.rehminder.domain.GeoPoint
+import com.valentinschabschneider.rehminder.domain.Place
+import kotlin.time.Instant
+
+/** Small things every platform does in its own way. */
+interface Device {
+    /** Follows the phone's 12 or 24 hour setting. */
+    fun formatTime(time: Instant): String
+
+    /** A short date with the weekday, such as "Sat, Dec 19". */
+    fun formatDate(time: Instant): String
+
+    /** Opens the place in the phone's map app, which also offers navigation. */
+    fun mapUri(place: Place): String
+
+    /** Needs the location permission. Null when the position can't be determined. */
+    suspend fun currentLocation(): GeoPoint?
+
+    /** A quick position to within about 1 km. Null without the location permission, which this never asks for. */
+    suspend fun roughLocation(): GeoPoint?
+}
+
+/** What the user has allowed, and how to ask for more. */
+interface DevicePermissions {
+    val notifications: Boolean
+    val location: Boolean
+    val backgroundLocation: Boolean
+
+    /** True when the phone can watch places. That needs more than the permission. */
+    val locationTurnedOn: Boolean
+    val ringOverLockScreen: Boolean
+
+    fun requestNotifications()
+    fun requestLocation(onResult: (Boolean) -> Unit = {})
+    fun requestBackgroundLocation()
+    fun turnOnLocation()
+    fun requestRingOverLockScreen()
+}

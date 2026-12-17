@@ -1,0 +1,150 @@
+{
+  "now": "2026-12-18T17:00:00+01:00",
+  "timeZone": "Europe/Vienna",
+  "savedPlaces": { "de": ["Zuhause", "Arbeit"], "en": ["Home", "Work"] },
+  "noSavedPlaces": ["Fitnessstudio"],
+  "samples": [
+    {
+      "language": "de",
+      "text": "Morgen um 15 Uhr Zahnarzttermin beim Dr. Huber",
+      "expect": { "title": ["zahnarzt"], "arriveBy": "2026-12-19T15:00", "start": null, "deadline": null, "place": "search:dr. huber", "placeTrigger": "arrive" }
+    },
+    {
+      "language": "en",
+      "text": "I need to be at work by 9 tomorrow, I'll take the bike",
+      "expect": { "arriveBy": "2026-12-19T09:00", "travelMode": "bicycle", "place": "saved:Work" }
+    },
+    {
+      "language": "de",
+      "text": "Ich muss um 19:30 mit den Öffis beim Westbahnhof sein",
+      "expect": { "arriveBy": "2026-12-18T19:30", "travelMode": "transit", "place": "search:westbahnhof" }
+    },
+    {
+      "language": "en",
+      "text": "Dinner with Anna at Figlmüller at 8pm, driving",
+      "expect": { "title": ["anna", "dinner"], "arriveBy": "2026-12-18T20:00", "travelMode": "drive", "place": "search:figlm" }
+    },
+    {
+      "language": "de",
+      "text": "Spätestens um 18 Uhr zu Fuß zuhause sein",
+      "expect": { "arriveBy": "2026-12-18T18:00", "travelMode": "walk", "place": "saved:Zuhause" }
+    },
+    {
+      "language": "en",
+      "noSaved": true,
+      "text": "Put the food in the fridge when I'm home",
+      "expect": { "title": ["fridge"], "place": "new:home", "placeTrigger": "arrive" }
+    },
+    {
+      "language": "de",
+      "noSaved": true,
+      "text": "Wenn ich aus der Arbeit gehe, Laptop einpacken",
+      "expect": { "title": ["laptop"], "place": "new:arbeit", "placeTrigger": "leave" }
+    },
+    {
+      "language": "en",
+      "text": "Remind me to pack my swim bag when I'm home tonight, and ring at 11 if I haven't done it.",
+      "expect": { "title": ["swim"], "start": "2026-12-18T18:00", "deadline": "2026-12-18T23:00", "deadlineAction": "ring", "place": "saved:Home", "placeTrigger": "arrive" }
+    },
+    {
+      "language": "de",
+      "text": "Erinnere mich daheim die Schwimmtasche zu packen, und wenn ich es bis 23 Uhr nicht gemacht hab soll das Handy klingeln",
+      "expect": { "title": ["schwimm"], "start": null, "deadline": "2026-12-18T23:00", "deadlineAction": "ring", "place": "saved:Zuhause", "placeTrigger": "arrive" }
+    },
+    {
+      "language": "de",
+      "text": "Milch kaufen beim Billa",
+      "expect": { "title": ["milch"], "start": null, "deadline": null, "place": "search:billa", "placeTrigger": "arrive" }
+    },
+    {
+      "language": "en",
+      "text": "buy milk",
+      "expect": { "title": ["milk"], "start": null, "deadline": null, "place": null }
+    },
+    {
+      "language": "en",
+      "text": "Call mom tomorrow at 9",
+      "expect": { "title": ["mom"], "start": "2026-12-19T09:00", "deadline": null, "place": null }
+    },
+    {
+      "language": "de",
+      "text": "Morgen um 10 Zahnarzt anrufen",
+      "expect": { "title": ["zahnarzt"], "start": "2026-12-19T10:00", "deadline": null, "place": null }
+    },
+    {
+      "language": "en",
+      "text": "When I leave work take the laptop charger",
+      "expect": { "title": ["charger"], "place": "saved:Work", "placeTrigger": "leave" }
+    },
+    {
+      "language": "de",
+      "text": "Wenn ich aus der Arbeit gehe, Müll mitnehmen",
+      "expect": { "title": ["müll"], "place": "saved:Arbeit", "placeTrigger": "leave" }
+    },
+    {
+      "language": "de",
+      "text": "Bei der Apotheke Ibuprofen holen, spätestens morgen um 12",
+      "expect": { "title": ["ibuprofen"], "deadline": "2026-12-19T12:00", "place": "search:apotheke", "placeTrigger": "arrive" }
+    },
+    {
+      "language": "en",
+      "text": "Pick up the parcel at the post office by Monday",
+      "expect": { "title": ["parcel"], "deadline": "2026-12-21T20:00", "place": "search:post", "placeTrigger": "arrive" }
+    },
+    {
+      "language": "de",
+      "text": "In einer Stunde Wäsche aufhängen",
+      "expect": { "title": ["wäsche"], "start": "2026-12-18T18:00", "place": null }
+    },
+    {
+      "language": "en",
+      "text": "in 2 hours check the oven",
+      "expect": { "title": ["oven"], "start": "2026-12-18T19:00", "place": null }
+    },
+    {
+      "language": "de",
+      "text": "Am Montag in der Arbeit den Urlaubsantrag abgeben",
+      "expect": { "title": ["urlaub"], "start": "2026-12-21T00:00", "place": "saved:Arbeit", "placeTrigger": "arrive" }
+    },
+    {
+      "language": "en",
+      "text": "Water the plants when I get home, but not before 7",
+      "expect": { "title": ["plants"], "start": "2026-12-18T19:00", "place": "saved:Home", "placeTrigger": "arrive" }
+    },
+    {
+      "language": "de",
+      "text": "Beim DM Zahnpasta und Duschgel kaufen",
+      "expect": { "title": ["dm", "zahnpasta", "drogerie", "einkauf", "kaufen"], "place": "search:dm", "placeTrigger": "arrive" }
+    },
+    {
+      "language": "en",
+      "text": "Remind me to take out the trash by 8, just a notification is fine",
+      "expect": { "title": ["trash"], "deadline": "2026-12-18T20:00", "deadlineAction": "notify", "place": null }
+    },
+    {
+      "language": "de",
+      "text": "Übermorgen Früh Auto zum Service bringen",
+      "expect": { "title": ["auto"], "start": "2026-12-20T08:00", "place": null }
+    },
+    {
+      "language": "en",
+      "text": "Hmm, the thing, you know",
+      "expect": { "start": null, "deadline": null, "place": null }
+    },
+    {
+      "language": "de",
+      "text": "Geschenk für Anna besorgen bis Weihnachten",
+      "expect": { "title": ["geschenk"], "deadline": "2026-12-24T20:00", "place": null }
+    },
+    {
+      "language": "en",
+      "text": "At Spar get bread and eggs before 6pm",
+      "expect": { "title": ["bread"], "deadline": "2026-12-18T18:00", "place": "search:spar", "placeTrigger": "arrive" }
+    },
+    {
+      "language": "de",
+      "text": "Heute Abend zu Hause Rechnung bezahlen, ruf mich an falls ich es um 22 Uhr noch nicht erledigt hab",
+      "expect": { "title": ["rechnung"], "start": "2026-12-18T18:00", "deadline": "2026-12-18T22:00", "deadlineAction": "ring", "place": "saved:Zuhause", "placeTrigger": "arrive" }
+    }
+  ]
+}

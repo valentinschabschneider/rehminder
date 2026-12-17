@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Home screen -->
+    <string name="home_quiet">All quiet</string>
+    <string name="home_empty">Not a deer in sight. Add something you don't want to forget.</string>
+    <plurals name="home_current_count">
+        <item quantity="one">One thing to do now</item>
+        <item quantity="other">%1$d things to do now</item>
+    </plurals>
+    <string name="home_current_label">Do it now</string>
+    <string name="home_section_upcoming">Coming up</string>
+    <string name="home_section_place">Waiting for the right place</string>
+    <string name="home_section_anytime">Whenever you like</string>
+    <string name="home_section_done">Done</string>
+    <string name="mark_done">%1$s done</string>
+
+    <!-- Buttons -->
+    <string name="done">Done</string>
+    <string name="later">Later</string>
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="next">Next</string>
+    <string name="ok">OK</string>
+    <string name="map_open">Open %1$s in maps</string>
+    <string name="map_missing">No map app found</string>
+
+    <!-- Points in time, used inside other texts -->
+    <string name="moment_today">today at %1$s</string>
+    <string name="moment_tomorrow">tomorrow at %1$s</string>
+    <string name="moment_date">%1$s at %2$s</string>
+
+    <!-- What a reminder is waiting for -->
+    <string name="reminder_arrive">When you get to %1$s</string>
+    <string name="reminder_leave">When you leave %1$s</string>
+    <string name="reminder_from">From %1$s</string>
+    <string name="reminder_rings">Rings %1$s</string>
+    <string name="reminder_notifies">Notifies you %1$s</string>
+    <string name="reminder_was_due">Was due %1$s</string>
+    <string name="reminder_again">Again %1$s</string>
+
+    <!-- The sentence to fill in. Placeholders can be in any order. -->
+    <string name="reminder_new">New reminder</string>
+    <string name="reminder_edit">Edit reminder</string>
+    <string name="reminder_save">Save reminder</string>
+    <string name="title_example">pack swim bag</string>
+    <string name="sentence_start">Remind me to</string>
+    <string name="sentence_when">%1$s, %2$s.</string>
+    <string name="sentence_anywhere">anywhere</string>
+    <string name="sentence_arrive">when I'm at %1$s</string>
+    <string name="sentence_leave">when I leave %1$s</string>
+    <string name="sentence_anytime">at any time</string>
+    <string name="sentence_from">from %1$s</string>
+    <string name="sentence_add_deadline">Add a deadline</string>
+    <string name="sentence_deadline">If it's not done %1$s, %2$s.</string>
+    <string name="sentence_by">by %1$s</string>
+    <string name="sentence_ring">ring my phone</string>
+    <string name="sentence_notify">notify me</string>
+    <string name="sentence_no_alert">Without a place, time or deadline, this only goes on your list.</string>
+    <string name="problem_deadline_before_start">The deadline has to be after the start time.</string>
+    <string name="problem_deadline_passed">This deadline has already passed.</string>
+    <string name="delete_reminder_question">Delete this reminder?</string>
+
+    <!-- Choosing a time -->
+    <string name="time_start_title">From when?</string>
+    <string name="time_start_none">At any time</string>
+    <string name="time_deadline_title">Done by when?</string>
+    <string name="time_deadline_none">No deadline</string>
+    <string name="time_pick">Pick date and time</string>
+
+    <!-- Choosing a place -->
+    <string name="place_title">Where?</string>
+    <string name="place_anywhere">Anywhere</string>
+    <string name="place_arrive">When I arrive</string>
+    <string name="place_leave">When I leave</string>
+    <string name="place_add">Somewhere else</string>
+    <string name="place_find">Find a place</string>
+    <string name="place_delete">Delete %1$s</string>
+    <string name="place_name">Name, such as Home</string>
+    <string name="place_here">Use where I am now</string>
+    <string name="place_or">or</string>
+    <string name="place_locating">Finding your location…</string>
+    <string name="place_found">Your current location will be used.</string>
+    <string name="place_no_location">Your location couldn't be found. Check that location is turned on.</string>
+    <string name="place_no_permission">Allow location access, or search for the address instead.</string>
+    <string name="place_no_result">Nothing found.</string>
+    <string name="place_search_failed">The search didn't work. Check your internet connection.</string>
+    <string name="place_search_label">Store or address</string>
+    <string name="place_search_clear">Clear search</string>
+    <string name="place_search_off">Search isn't set up in this version.</string>
+    <string name="place_here_name">the marked spot</string>
+    <string name="place_save_for_later">Save for next time</string>
+    <string name="place_use">Use this place</string>
+    <string name="place_save">Save place</string>
+
+    <!-- Permissions -->
+    <string name="permission_allow">Allow</string>
+    <string name="permission_turn_on">Turn on</string>
+    <string name="permission_settings">Open settings</string>
+    <string name="permission_notifications">Allow notifications so that Rehminder can remind you.</string>
+    <string name="permission_location">Allow precise location so that Rehminder can remind you at your places.</string>
+    <string name="permission_background_location">To remind you at your places while the app is closed, location has to be allowed all the time. Rehminder doesn't track where you go.</string>
+    <string name="permission_location_off">Reminders at places need location and Google's location accuracy to be turned on.</string>
+    <string name="permission_ring">Allow full-screen notifications so that a ringing reminder shows on the lock screen.</string>
+
+    <!-- Notifications and ringing -->
+    <string name="channel_reminders">Reminders</string>
+    <string name="channel_ringing">Ringing at the deadline</string>
+    <string name="alert_start">You can do this now.</string>
+    <string name="alert_deadline">This still isn't done.</string>
+    <string name="ring_again">Ring again in 10 minutes</string>
+
+    <!-- Account and sync -->
+    <string name="account">Account</string>
+    <string name="account_title">Sync your reminders</string>
+    <string name="account_intro">Sign in with Google to have your reminders on all your phones. Without an account, everything stays on this phone.</string>
+    <string name="account_sign_in">Sign in with Google</string>
+    <string name="account_sign_in_failed">Signing in didn't work. Check your connection and try again.</string>
+    <string name="account_signed_in_as">Signed in as %1$s</string>
+    <string name="account_syncing">Syncing…</string>
+    <string name="account_all_synced">Everything is synced.</string>
+    <string name="account_last_synced">Not all changes are synced yet. Last synced at %1$s.</string>
+    <string name="account_changes_waiting">Not all changes are synced yet.</string>
+    <string name="account_sync_failed">Couldn't sync. Rehminder tries again when you're online.</string>
+    <string name="account_sync_now">Sync now</string>
+    <string name="account_sign_out">Sign out</string>
+    <string name="account_sign_out_question">Sign out?</string>
+    <string name="account_sign_out_explained">Your reminders stay in your account and are removed from this phone. They come back when you sign in again.</string>
+    <string name="account_sign_out_unsynced">Some changes couldn't be uploaded yet. If you sign out now, they're lost.</string>
+    <string name="account_sign_out_anyway">Sign out anyway</string>
+
+    <!-- Say or type a reminder -->
+    <string name="understand_hint">Say or type it</string>
+    <string name="understand_speak">Speak</string>
+    <string name="understand_stop">Stop listening</string>
+    <string name="understand_listening">Listening…</string>
+    <string name="understand_go">Fill in</string>
+    <string name="understand_failed">That didn't work. Check your connection and try again.</string>
+    <string name="understand_nothing">Couldn't make a reminder out of that. Try saying what to do, and where or when.</string>
+    <string name="understand_no_speech">This phone has no speech input. You can type instead.</string>
+    <string name="understand_sign_in">Sign in to create reminders by saying or typing them.</string>
+
+    <!-- "Be there by": travel time -->
+    <string name="trip_add">Be somewhere by a time</string>
+    <string name="trip_remove">Without travel time</string>
+    <string name="trip_sentence">Be at %1$s %2$s.</string>
+    <string name="trip_pick_place">a place</string>
+    <string name="trip_travel">Going %1$s, %2$s.</string>
+    <string name="trip_mode_drive">by car</string>
+    <string name="trip_mode_transit">by public transport</string>
+    <string name="trip_mode_bicycle">by bike</string>
+    <string name="trip_mode_walk">on foot</string>
+    <string name="trip_buffer">%1$s min early</string>
+    <string name="trip_buffer_none">right on time</string>
+    <string name="trip_estimating">Working out the travel time…</string>
+    <string name="trip_estimate">Leave around %1$s. I'll check again before then and ring when it's time.</string>
+    <string name="trip_unknown">The travel time can't be worked out right now. Until it can, the phone rings an hour early.</string>
+    <string name="trip_there">You're already there.</string>
+    <string name="trip_needs_place">Pick where you want to be.</string>
+    <string name="time_arrive_title">Be there by when?</string>
+    <string name="alert_get_ready">Get ready, you leave in 10 minutes</string>
+    <string name="alert_leave">Time to leave</string>
+    <string name="reminder_trip">Leave %1$s for %2$s</string>
+</resources>

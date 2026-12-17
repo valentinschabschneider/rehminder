@@ -1,0 +1,67 @@
+package com.valentinschabschneider.rehminder.data
+
+import androidx.room3.ColumnInfo
+import androidx.room3.Entity
+import androidx.room3.ForeignKey
+import androidx.room3.Index
+import androidx.room3.PrimaryKey
+
+// These mirror the Supabase tables in supabase/migrations, except that the phone stores no user_id:
+// the app works without an account. Times are epoch milliseconds in UTC.
+
+@Entity(tableName = "places")
+data class PlaceEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val latitude: Double,
+    val longitude: Double,
+    @ColumnInfo(name = "radius_m") val radiusM: Int,
+    @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    @ColumnInfo(name = "deleted_at") val deletedAt: Long? = null,
+    /** True until this version has been uploaded. Stays true while there is no account. */
+    @ColumnInfo(name = "needs_sync") val needsSync: Boolean = true,
+    @ColumnInfo(name = "google_place_id") val googlePlaceId: String? = null,
+    val address: String? = null,
+    // Places from before one-time places existed were all saved.
+    @ColumnInfo(name = "is_saved", defaultValue = "1") val isSaved: Boolean = true,
+    @ColumnInfo(name = "location_fetched_at") val locationFetchedAt: Long? = null,
+)
+
+@Entity(
+    tableName = "reminders",
+    foreignKeys = [
+        ForeignKey(
+            entity = PlaceEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["place_id"],
+        ),
+    ],
+    indices = [Index("place_id")],
+)
+data class ReminderEntity(
+    @PrimaryKey val id: String,
+    val title: String,
+    val notes: String,
+    @ColumnInfo(name = "not_before") val notBefore: Long?,
+    @ColumnInfo(name = "place_id") val placeId: String?,
+    @ColumnInfo(name = "place_trigger") val placeTrigger: String?,
+    val deadline: Long?,
+    @ColumnInfo(name = "deadline_action") val deadlineAction: String,
+    @ColumnInfo(name = "completed_at") val completedAt: Long?,
+    @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    @ColumnInfo(name = "deleted_at") val deletedAt: Long? = null,
+    @ColumnInfo(name = "needs_sync") val needsSync: Boolean = true,
+    // What this phone has already alerted about. Not part of the Supabase table.
+    @ColumnInfo(name = "started_at") val startedAt: Long? = null,
+    @ColumnInfo(name = "deadline_alerted_at") val deadlineAlertedAt: Long? = null,
+    @ColumnInfo(name = "snoozed_until") val snoozedUntil: Long? = null,
+    // "Be there by": all three are set for a trip, none otherwise.
+    @ColumnInfo(name = "arrive_by") val arriveBy: Long? = null,
+    @ColumnInfo(name = "travel_mode") val travelMode: String? = null,
+    @ColumnInfo(name = "travel_buffer_min") val travelBufferMin: Int? = null,
+    // What this phone worked out for a trip. Not part of the Supabase table.
+    @ColumnInfo(name = "leave_at") val leaveAt: Long? = null,
+    @ColumnInfo(name = "trip_checked_at") val tripCheckedAt: Long? = null,
+)

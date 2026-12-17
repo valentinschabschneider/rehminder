@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Home screen -->
+    <string name="home_quiet">Alles ruhig</string>
+    <string name="home_empty">Weit und breit kein Reh. Füge etwas hinzu, das du nicht vergessen willst.</string>
+    <plurals name="home_current_count">
+        <item quantity="one">Eine Sache ist dran</item>
+        <item quantity="other">%1$d Sachen sind dran</item>
+    </plurals>
+    <string name="home_current_label">Jetzt erledigen</string>
+    <string name="home_section_upcoming">Demnächst</string>
+    <string name="home_section_place">Wartet auf den richtigen Ort</string>
+    <string name="home_section_anytime">Wann du willst</string>
+    <string name="home_section_done">Erledigt</string>
+    <string name="mark_done">%1$s erledigt</string>
+
+    <!-- Buttons -->
+    <string name="done">Erledigt</string>
+    <string name="later">Später</string>
+    <string name="back">Zurück</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="delete">Löschen</string>
+    <string name="next">Weiter</string>
+    <string name="ok">OK</string>
+    <string name="map_open">%1$s in Karten-App öffnen</string>
+    <string name="map_missing">Keine Karten-App gefunden</string>
+
+    <!-- Points in time, used inside other texts -->
+    <string name="moment_today">heute um %1$s</string>
+    <string name="moment_tomorrow">morgen um %1$s</string>
+    <string name="moment_date">%1$s um %2$s</string>
+
+    <!-- What a reminder is waiting for -->
+    <string name="reminder_arrive">Bei Ankunft: %1$s</string>
+    <string name="reminder_leave">Beim Verlassen: %1$s</string>
+    <string name="reminder_from">Ab %1$s</string>
+    <string name="reminder_rings">Klingelt %1$s</string>
+    <string name="reminder_notifies">Meldet sich %1$s</string>
+    <string name="reminder_was_due">War %1$s fällig</string>
+    <string name="reminder_again">Wieder %1$s</string>
+
+    <!-- The sentence to fill in. Placeholders can be in any order. -->
+    <string name="reminder_new">Neue Erinnerung</string>
+    <string name="reminder_edit">Erinnerung bearbeiten</string>
+    <string name="reminder_save">Erinnerung speichern</string>
+    <string name="title_example">Schwimmtasche</string>
+    <string name="sentence_start">Erinnere mich an</string>
+    <string name="sentence_when">%1$s, %2$s.</string>
+    <string name="sentence_anywhere">egal wo</string>
+    <string name="sentence_arrive">wenn ich hier bin: %1$s</string>
+    <string name="sentence_leave">wenn ich hier weggehe: %1$s</string>
+    <string name="sentence_anytime">egal wann</string>
+    <string name="sentence_from">ab %1$s</string>
+    <string name="sentence_add_deadline">Frist hinzufügen</string>
+    <string name="sentence_deadline">Wenn es %1$s nicht erledigt ist, %2$s.</string>
+    <string name="sentence_by">bis %1$s</string>
+    <string name="sentence_ring">lass mein Handy klingeln</string>
+    <string name="sentence_notify">gib mir Bescheid</string>
+    <string name="sentence_no_alert">Ohne Ort, Zeit oder Frist steht es nur auf deiner Liste.</string>
+    <string name="problem_deadline_before_start">Die Frist muss nach der Startzeit liegen.</string>
+    <string name="problem_deadline_passed">Diese Frist ist schon vorbei.</string>
+    <string name="delete_reminder_question">Diese Erinnerung löschen?</string>
+
+    <!-- Choosing a time -->
+    <string name="time_start_title">Ab wann?</string>
+    <string name="time_start_none">Egal wann</string>
+    <string name="time_deadline_title">Bis wann erledigt?</string>
+    <string name="time_deadline_none">Keine Frist</string>
+    <string name="time_pick">Datum und Uhrzeit wählen</string>
+
+    <!-- Choosing a place -->
+    <string name="place_title">Wo?</string>
+    <string name="place_anywhere">Egal wo</string>
+    <string name="place_arrive">Bei Ankunft</string>
+    <string name="place_leave">Beim Verlassen</string>
+    <string name="place_add">Woanders</string>
+    <string name="place_find">Ort finden</string>
+    <string name="place_delete">%1$s löschen</string>
+    <string name="place_name">Name, zum Beispiel Zuhause</string>
+    <string name="place_here">Meinen Standort verwenden</string>
+    <string name="place_or">oder</string>
+    <string name="place_locating">Standort wird gesucht …</string>
+    <string name="place_found">Dein aktueller Standort wird verwendet.</string>
+    <string name="place_no_location">Dein Standort wurde nicht gefunden. Prüfe, ob der Standort eingeschaltet ist.</string>
+    <string name="place_no_permission">Erlaube den Standortzugriff oder suche stattdessen die Adresse.</string>
+    <string name="place_no_result">Nichts gefunden.</string>
+    <string name="place_search_failed">Die Suche hat nicht geklappt. Prüfe deine Internetverbindung.</string>
+    <string name="place_search_label">Geschäft oder Adresse</string>
+    <string name="place_search_clear">Suche löschen</string>
+    <string name="place_search_off">Die Suche ist in dieser Version nicht eingerichtet.</string>
+    <string name="place_here_name">Markierter Ort</string>
+    <string name="place_save_for_later">Für nächstes Mal speichern</string>
+    <string name="place_use">Diesen Ort verwenden</string>
+    <string name="place_save">Ort speichern</string>
+
+    <!-- Permissions -->
+    <string name="permission_allow">Erlauben</string>
+    <string name="permission_turn_on">Einschalten</string>
+    <string name="permission_settings">Einstellungen öffnen</string>
+    <string name="permission_notifications">Erlaube Benachrichtigungen, damit Rehminder dich erinnern kann.</string>
+    <string name="permission_location">Erlaube den genauen Standort, damit Rehminder dich an deinen Orten erinnern kann.</string>
+    <string name="permission_background_location">Damit Rehminder dich auch bei geschlossener App an deinen Orten erinnert, muss der Standort immer erlaubt sein. Rehminder verfolgt nicht, wo du bist.</string>
+    <string name="permission_location_off">Für Erinnerungen an Orten müssen der Standort und die Google-Standortgenauigkeit eingeschaltet sein.</string>
+    <string name="permission_ring">Erlaube Vollbild-Benachrichtigungen, damit eine klingelnde Erinnerung auf dem Sperrbildschirm erscheint.</string>
+
+    <!-- Notifications and ringing -->
+    <string name="channel_reminders">Erinnerungen</string>
+    <string name="channel_ringing">Klingeln bei Fristende</string>
+    <string name="alert_start">Das kannst du jetzt erledigen.</string>
+    <string name="alert_deadline">Das ist noch nicht erledigt.</string>
+    <string name="ring_again">In 10 Minuten wieder klingeln</string>
+
+    <!-- Account and sync -->
+    <string name="account">Konto</string>
+    <string name="account_title">Erinnerungen synchronisieren</string>
+    <string name="account_intro">Melde dich mit Google an, um deine Erinnerungen auf allen deinen Handys zu haben. Ohne Konto bleibt alles auf diesem Handy.</string>
+    <string name="account_sign_in">Mit Google anmelden</string>
+    <string name="account_sign_in_failed">Die Anmeldung hat nicht geklappt. Prüfe deine Verbindung und versuch es noch einmal.</string>
+    <string name="account_signed_in_as">Angemeldet als %1$s</string>
+    <string name="account_syncing">Wird synchronisiert …</string>
+    <string name="account_all_synced">Alles ist synchronisiert.</string>
+    <string name="account_last_synced">Noch nicht alle Änderungen sind synchronisiert. Zuletzt synchronisiert um %1$s.</string>
+    <string name="account_changes_waiting">Noch nicht alle Änderungen sind synchronisiert.</string>
+    <string name="account_sync_failed">Synchronisieren hat nicht geklappt. Rehminder versucht es wieder, sobald du online bist.</string>
+    <string name="account_sync_now">Jetzt synchronisieren</string>
+    <string name="account_sign_out">Abmelden</string>
+    <string name="account_sign_out_question">Abmelden?</string>
+    <string name="account_sign_out_explained">Deine Erinnerungen bleiben in deinem Konto und werden von diesem Handy entfernt. Wenn du dich wieder anmeldest, sind sie wieder da.</string>
+    <string name="account_sign_out_unsynced">Einige Änderungen konnten noch nicht hochgeladen werden. Wenn du dich jetzt abmeldest, gehen sie verloren.</string>
+    <string name="account_sign_out_anyway">Trotzdem abmelden</string>
+
+    <!-- Erinnerung sagen oder schreiben -->
+    <string name="understand_hint">Sag oder schreib es</string>
+    <string name="understand_speak">Sprechen</string>
+    <string name="understand_stop">Zuhören beenden</string>
+    <string name="understand_listening">Ich höre zu…</string>
+    <string name="understand_go">Ausfüllen</string>
+    <string name="understand_failed">Das hat nicht geklappt. Prüf deine Verbindung und versuch es noch einmal.</string>
+    <string name="understand_nothing">Daraus konnte ich keine Erinnerung machen. Sag, was zu tun ist, und wo oder wann.</string>
+    <string name="understand_no_speech">Dieses Handy hat keine Spracheingabe. Du kannst stattdessen schreiben.</string>
+    <string name="understand_sign_in">Melde dich an, um Erinnerungen einfach zu sagen oder zu schreiben.</string>
+
+    <!-- "Be there by": travel time -->
+    <string name="trip_add">Zu einer Uhrzeit wo sein</string>
+    <string name="trip_remove">Ohne Fahrzeit</string>
+    <string name="trip_sentence">Sei %2$s dort: %1$s.</string>
+    <string name="trip_pick_place">Ort wählen</string>
+    <string name="trip_travel">Unterwegs %1$s, %2$s.</string>
+    <string name="trip_mode_drive">mit dem Auto</string>
+    <string name="trip_mode_transit">mit den Öffis</string>
+    <string name="trip_mode_bicycle">mit dem Rad</string>
+    <string name="trip_mode_walk">zu Fuß</string>
+    <string name="trip_buffer">%1$s Min. früher</string>
+    <string name="trip_buffer_none">genau pünktlich</string>
+    <string name="trip_estimating">Fahrzeit wird berechnet…</string>
+    <string name="trip_estimate">Losgehen etwa %1$s. Ich prüfe vorher noch einmal und klingle, wenn es Zeit ist.</string>
+    <string name="trip_unknown">Die Fahrzeit lässt sich gerade nicht berechnen. Bis dahin klingelt das Handy eine Stunde früher.</string>
+    <string name="trip_there">Du bist schon dort.</string>
+    <string name="trip_needs_place">Wähl, wo du sein willst.</string>
+    <string name="time_arrive_title">Bis wann dort sein?</string>
+    <string name="alert_get_ready">Mach dich fertig, in 10 Minuten geht es los</string>
+    <string name="alert_leave">Zeit zum Losgehen</string>
+    <string name="reminder_trip">%1$s losgehen nach %2$s</string>
+</resources>

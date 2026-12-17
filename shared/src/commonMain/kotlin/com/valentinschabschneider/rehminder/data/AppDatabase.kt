@@ -1,0 +1,113 @@
+package com.valentinschabschneider.rehminder.data
+
+import androidx.room3.AutoMigration
+import androidx.room3.ConstructedBy
+import androidx.room3.Dao
+import androidx.room3.Database
+import androidx.room3.Insert
+import androidx.room3.Query
+import androidx.room3.RoomDatabase
+import androidx.room3.RoomDatabaseConstructor
+import androidx.room3.Upsert
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import kotlinx.coroutines.flow.Flow
+
+internal const val DATABASE_NAME = "rehminder.db"
+
+@Database(
+    entities = [PlaceEntity::class, ReminderEntity::class, SyncStateEntity::class],
+    version = 5,
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2),
+        AutoMigration(from = 2, to = 3),
+        AutoMigration(from = 3, to = 4),
+        AutoMigration(from = 4, to = 5),
+    ],
+)
+@ConstructedBy(AppDatabaseConstructor::class)
+abstract class AppDatabase : RoomDatabase() {
+    abstract fun reminderDao(): ReminderDao
+    abstract fun syncDao(): SyncDao
+}
+
+// Room generates the implementation for each platform.
+@Suppress("KotlinNoActualForExpect")
+expect object AppDatabaseConstructor : RoomDatabaseConstructor<AppDatabase> {
+    override fun initialize(): AppDatabase
+}
+
+internal fun RoomDatabase.Builder<AppDatabase>.buildAppDatabase(): AppDatabase =
+    setDriver(BundledSQLiteDriver()).build()
+
+@Dao
+interface ReminderDao {
+    @Query(
+        """
+        SELECT * FROM reminders WHERE deleted_at IS NULL
+        ORDER BY completed_at IS NOT NULL, deadline IS NULL, deadline, created_at
+        """,
+    )
+    fun observeReminders(): Flow<List<ReminderEntity>>
+
+    @Query("SELECT * FROM places WHERE deleted_at IS NULL ORDER BY name COLLATE NOCASE")
+    fun observePlaces(): Flow<List<PlaceEntity>>
+
+    @Query("SELECT COUNT(*) FROM places WHERE id = :id")
+    suspend fun countPlaces(id: String): Int
+
+    @Query("SELECT created_at FROM reminders WHERE id = :id")
+    suspend fun createdAt(id: String): Long?
+
+    @Upsert
+    suspend fun save(reminder: ReminderEntity)
+
+    @Query("UPDATE reminders SET completed_at = :completedAt, updated_at = :now, needs_sync = 1 WHERE id = :id")
+    suspend fun setCompleted(id: String, completedAt: Long?, now: Long)
+
+    @Query("UPDATE reminders SET deleted_at = :now, updated_at = :now, needs_sync = 1 WHERE id = :id")
+    suspend fun delete(id: String, now: Long)
+
+    @Query(
+        """
+        UPDATE reminders
+        SET started_at = :startedAt, deadline_alerted_at = :deadlineAlertedAt, snoozed_until = :snoozedUntil,
+            leave_at = :leaveAt, trip_checked_at = :tripCheckedAt
+        WHERE id = :id
+        """,
+    )
+    suspend fun setAlerts(
+        id: String,
+        startedAt: Long?,
+        deadlineAlertedAt: Long?,
+        snoozedUntil: Long?,
+        leaveAt: Long?,
+        tripCheckedAt: Long?,
+    )
+
+    @Insert
+    suspend fun insertPlace(place: PlaceEntity)
+
+    @Query("UPDATE places SET deleted_at = :now, updated_at = :now, needs_sync = 1 WHERE id = :id")
+    suspend fun deletePlace(id: String, now: Long)
+
+    /** A one-time place goes away when its reminder is deleted or uses another place. */
+    @Query(
+        """
+        UPDATE places SET deleted_at = :now, updated_at = :now, needs_sync = 1
+        WHERE is_saved = 0 AND deleted_at IS NULL
+        AND id NOT IN (SELECT place_id FROM reminders WHERE deleted_at IS NULL AND place_id IS NOT NULL)
+        """,
+    )
+    suspend fun deleteUnusedOneTimePlaces(now: Long)
+
+    // Not a change by the user, so updated_at stays and a rename on another phone still wins.
+    @Query(
+        """
+        UPDATE places
+        SET latitude = :latitude, longitude = :longitude, address = :address, location_fetched_at = :fetchedAt,
+            needs_sync = 1
+        WHERE id = :id
+        """,
+    )
+    suspend fun setLocation(id: String, latitude: Double, longitude: Double, address: String?, fetchedAt: Long)
+}
