@@ -20,6 +20,7 @@ node_modules/
 
 # iOS
 xcuserdata/
+iosApp/Configuration/Local.xcconfig
 
 # Passwords for the release signing key
 keystore.properties

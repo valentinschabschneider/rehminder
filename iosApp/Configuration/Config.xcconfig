@@ -1,0 +1,5 @@
+BUNDLE_ID = com.valentinschabschneider.rehminder
+DEVELOPMENT_TEAM =
+
+// Each developer's own team and bundle ID, kept out of Git.
+#include? "Local.xcconfig"
