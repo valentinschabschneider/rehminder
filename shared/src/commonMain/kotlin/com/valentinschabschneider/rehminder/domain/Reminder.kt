@@ -83,6 +83,8 @@ data class Reminder(
     /** The calendar event this came from. Only known on the phone that has the calendar, so never synced. */
     val linkedEvent: LinkedEvent? = null,
     val nag: Nag = Nag.Gently,
+    /** Comes back on a schedule. Needs a time: a start, a deadline or a trip. */
+    val repeat: Repeat? = null,
 ) {
     val isDone get() = completedAt != null
 

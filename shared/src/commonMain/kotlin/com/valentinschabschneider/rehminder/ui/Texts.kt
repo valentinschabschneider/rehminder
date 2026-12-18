@@ -7,6 +7,11 @@ import com.valentinschabschneider.rehminder.domain.StoreType
 import com.valentinschabschneider.rehminder.domain.PlaceTrigger
 import com.valentinschabschneider.rehminder.domain.Reminder
 import com.valentinschabschneider.rehminder.domain.TravelMode
+import com.valentinschabschneider.rehminder.domain.Frequency
+import com.valentinschabschneider.rehminder.domain.Repeat
+import com.valentinschabschneider.rehminder.domain.repeatAnchor
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
@@ -25,6 +30,26 @@ import rehminder.shared.generated.resources.reminder_rings
 import rehminder.shared.generated.resources.reminder_trip
 import rehminder.shared.generated.resources.reminder_trip_ride
 import rehminder.shared.generated.resources.reminder_was_due
+import rehminder.shared.generated.resources.repeat_daily
+import rehminder.shared.generated.resources.repeat_monthly
+import rehminder.shared.generated.resources.repeat_once
+import rehminder.shared.generated.resources.repeat_weekly_on
+import rehminder.shared.generated.resources.repeat_workdays
+import rehminder.shared.generated.resources.repeat_yearly
+import rehminder.shared.generated.resources.weekday_1
+import rehminder.shared.generated.resources.weekday_2
+import rehminder.shared.generated.resources.weekday_3
+import rehminder.shared.generated.resources.weekday_4
+import rehminder.shared.generated.resources.weekday_5
+import rehminder.shared.generated.resources.weekday_6
+import rehminder.shared.generated.resources.weekday_7
+import rehminder.shared.generated.resources.weekday_short_1
+import rehminder.shared.generated.resources.weekday_short_2
+import rehminder.shared.generated.resources.weekday_short_3
+import rehminder.shared.generated.resources.weekday_short_4
+import rehminder.shared.generated.resources.weekday_short_5
+import rehminder.shared.generated.resources.weekday_short_6
+import rehminder.shared.generated.resources.weekday_short_7
 import rehminder.shared.generated.resources.store_any_bakery
 import rehminder.shared.generated.resources.store_any_chain
 import rehminder.shared.generated.resources.store_any_drugstore
@@ -73,6 +98,49 @@ private fun daysBetween(from: Instant, to: Instant): Int {
  */
 internal val TravelMode.rides get() = this == TravelMode.Drive || this == TravelMode.Bicycle
 
+internal val WORKDAYS = setOf(
+    DayOfWeek.MONDAY,
+    DayOfWeek.TUESDAY,
+    DayOfWeek.WEDNESDAY,
+    DayOfWeek.THURSDAY,
+    DayOfWeek.FRIDAY,
+)
+
+private val WEEKDAYS = listOf(
+    Res.string.weekday_1, Res.string.weekday_2, Res.string.weekday_3, Res.string.weekday_4,
+    Res.string.weekday_5, Res.string.weekday_6, Res.string.weekday_7,
+)
+private val SHORT_WEEKDAYS = listOf(
+    Res.string.weekday_short_1, Res.string.weekday_short_2, Res.string.weekday_short_3, Res.string.weekday_short_4,
+    Res.string.weekday_short_5, Res.string.weekday_short_6, Res.string.weekday_short_7,
+)
+
+@Composable
+internal fun weekdayName(day: DayOfWeek, short: Boolean = false) =
+    stringResource((if (short) SHORT_WEEKDAYS else WEEKDAYS)[day.ordinal])
+
+/** Such as "every Tuesday". A weekly repeat without days keeps the weekday of [date]. */
+@Composable
+internal fun repeatText(repeat: Repeat?, date: LocalDate): String = when (repeat?.frequency) {
+    null -> stringResource(Res.string.repeat_once)
+    Frequency.Daily -> stringResource(Res.string.repeat_daily)
+    Frequency.Weekly -> when {
+        repeat.weekdays == WORKDAYS -> stringResource(Res.string.repeat_workdays)
+        repeat.weekdays.isEmpty() -> stringResource(Res.string.repeat_weekly_on, weekdayName(date.dayOfWeek))
+        repeat.weekdays.size == 1 -> stringResource(Res.string.repeat_weekly_on, weekdayName(repeat.weekdays.first()))
+        else -> {
+            val days = repeat.weekdays.sorted().map { weekdayName(it, short = true) }
+            stringResource(Res.string.repeat_weekly_on, days.joinToString(", "))
+        }
+    }
+    Frequency.Monthly -> stringResource(Res.string.repeat_monthly)
+    Frequency.Yearly -> stringResource(Res.string.repeat_yearly)
+}
+
+/** The day of the reminder's time, which a weekly repeat keeps. */
+internal fun Reminder.repeatDate(): LocalDate? =
+    repeatAnchor?.toLocalDateTime(TimeZone.currentSystemDefault())?.date
+
 /** Says in one line what the reminder is waiting for. Empty when it has no time and no place. */
 @Composable
 internal fun reminderSummary(reminder: Reminder, now: Instant): String {
@@ -84,6 +152,7 @@ internal fun reminderSummary(reminder: Reminder, now: Instant): String {
     if (trip != null && reminder.place != null) {
         val text = if (trip.mode.rides) Res.string.reminder_trip_ride else Res.string.reminder_trip
         parts += stringResource(text, momentText(trip.leaveAt(reminder.alerts.leaveAt), now), reminder.place.name)
+        reminder.repeatDate()?.let { if (reminder.repeat != null) parts += repeatText(reminder.repeat, it) }
         return parts.joinToString(" · ")
     }
     val placeName = placeText(reminder)
@@ -105,5 +174,7 @@ internal fun reminderSummary(reminder: Reminder, now: Instant): String {
         }
         parts += stringResource(text, momentText(reminder.deadline, now))
     }
+    val date = reminder.repeatDate()
+    if (reminder.repeat != null && date != null) parts += repeatText(reminder.repeat, date)
     return parts.joinToString(" · ")
 }

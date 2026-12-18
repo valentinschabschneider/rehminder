@@ -59,6 +59,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.valentinschabschneider.rehminder.DevicePermissions
 import com.valentinschabschneider.rehminder.domain.DeadlineAction
 import com.valentinschabschneider.rehminder.domain.Nag
+import com.valentinschabschneider.rehminder.ui.repeatDate
+import com.valentinschabschneider.rehminder.ui.repeatText
 import com.valentinschabschneider.rehminder.domain.PlaceTrigger
 import com.valentinschabschneider.rehminder.domain.Reminder
 import com.valentinschabschneider.rehminder.parse.PlaceRequest
@@ -69,6 +71,9 @@ import com.valentinschabschneider.rehminder.ui.placeText
 import com.valentinschabschneider.rehminder.ui.rides
 import com.valentinschabschneider.rehminder.ui.rememberNow
 import kotlin.time.Instant
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlin.time.Clock
 import org.jetbrains.compose.resources.stringResource
 import rehminder.shared.generated.resources.Res
 import rehminder.shared.generated.resources.back
@@ -136,7 +141,7 @@ import rehminder.shared.generated.resources.tutorial_step_place
 import rehminder.shared.generated.resources.tutorial_step_save
 import rehminder.shared.generated.resources.tutorial_step_title
 
-private enum class Sheet { Place, Start, Deadline, Arrive }
+private enum class Sheet { Place, Start, Deadline, Arrive, Repeat }
 
 /** A permission that the tutorial explains before Android asks for it. */
 private enum class Explain { Location, Ring }
@@ -330,6 +335,12 @@ fun EditScreen(
                 },
                 onClose = { sheet = null },
             )
+            Sheet.Repeat -> RepeatSheet(
+                draft.repeat,
+                date = draft.repeatDate() ?: Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date,
+                onSelect = { repeat -> viewModel.change { it.copy(repeat = repeat) } },
+                onClose = { sheet = null },
+            )
             null -> Unit
         }
     }
@@ -407,7 +418,10 @@ private fun Sentence(
     Text(stringResource(Res.string.sentence_start), style = style)
     TitleField(draft.title, style, focusTitle, onTitleChange)
 
-    if (draft.trip != null) return TripSentence(draft, draft.trip, now, style, onOpenSheet, onChangeTrip)
+    if (draft.trip != null) {
+        TripSentence(draft, draft.trip, now, style, onOpenSheet, onChangeTrip)
+        return RepeatSentence(draft, style, onOpenSheet)
+    }
 
     val placeName = placeText(draft)
     val where = when {
@@ -456,6 +470,15 @@ private fun Sentence(
             style = style,
         )
     }
+    RepeatSentence(draft, style, onOpenSheet)
+}
+
+/** "Every Tuesday." Only once there's a time that the next times can be counted from. */
+@Composable
+private fun RepeatSentence(draft: Reminder, style: TextStyle, onOpenSheet: (Sheet) -> Unit) {
+    val date = draft.repeatDate() ?: return
+    val text = repeatText(draft.repeat, date).replaceFirstChar { it.uppercase() }
+    Text(fillIn("%1\$s.", Blank(text) { onOpenSheet(Sheet.Repeat) }), Modifier.padding(top = 16.dp), style = style)
 }
 
 @Composable

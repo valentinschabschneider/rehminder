@@ -64,6 +64,9 @@ class ReminderEngine(
     suspend fun setDone(id: String, done: Boolean) = change(id) {
         val reminder = repository.find(id) ?: return@change
         val now = clock.now()
+        // A repeating reminder is never done for good: it moves on to its next time instead.
+        val next = if (done) reminder.repeatAnchor?.let { reminder.nextTime(maxOf(it, now), zone()) } else null
+        if (next != null) return@change repository.save(next)
         // Taking back "done" after the deadline must not make the phone ring on the spot.
         if (!done && reminder.deadline != null && reminder.deadline <= now) {
             repository.setAlerts(id, reminder.alerts.after(Alert.Deadline, now))
@@ -98,14 +101,21 @@ class ReminderEngine(
     }
 
     private suspend fun alertAndPlan() {
-        checkTrips()
         val now = clock.now()
         val zone = zone()
+        for (reminder in repository.open()) {
+            val current = reminder.catchUp(now, zone) ?: continue
+            platform.hide(reminder.id)
+            repository.save(current)
+        }
+        checkTrips()
         repository.open().forEach { reminder -> reminder.dueAlert(now, zone)?.let { alert(reminder, it, now) } }
 
         val open = repository.open()
-        val next = open.mapNotNull { reminder -> reminder.nextWakeUp(now, zone)?.let { it to reminder } }
-            .minByOrNull { it.first }
+        val next = open.flatMap { reminder ->
+            listOfNotNull(reminder.nextWakeUp(now, zone), reminder.nextCatchUp(zone)?.takeIf { it > now })
+                .map { it to reminder }
+        }.minByOrNull { it.first }
         platform.wakeUpAt(next?.first, rings = next?.let { (time, reminder) -> reminder.dueAlert(time, zone) } == Alert.Ring)
         platform.watchPlaces(open.filter { it.isWaitingForPlace(now) })
     }

@@ -12,6 +12,7 @@ import com.valentinschabschneider.rehminder.domain.Nag
 import com.valentinschabschneider.rehminder.domain.Place
 import com.valentinschabschneider.rehminder.domain.PlaceTrigger
 import com.valentinschabschneider.rehminder.domain.Reminder
+import com.valentinschabschneider.rehminder.domain.Repeat
 import com.valentinschabschneider.rehminder.domain.TravelMode
 import com.valentinschabschneider.rehminder.domain.Trip
 import kotlin.time.Duration.Companion.minutes
@@ -140,6 +141,7 @@ internal fun ReminderEntity.toDomain(place: Place?) = Reminder(
     anyStore = anyStore(),
     linkedEvent = linkedEvent(),
     nag = Nag.entries.find { it.storedName == nag } ?: Nag.Gently,
+    repeat = Repeat.parse(repeats),
 )
 
 private fun ReminderEntity.anyStore(): AnyStore? {
@@ -202,6 +204,7 @@ internal fun Reminder.toEntity(createdAt: Long, updatedAt: Long) = ReminderEntit
     calendarOriginalBegin = linkedEvent?.link?.originalBegin?.toEpochMilliseconds(),
     calendarSeenBegin = linkedEvent?.seenBegin?.toEpochMilliseconds(),
     nag = nag.storedName,
+    repeats = repeat?.storedName,
     shownAt = alerts.shownAt?.toEpochMilliseconds(),
     warnedAt = alerts.warnedAt?.toEpochMilliseconds(),
 )

@@ -125,6 +125,28 @@
     <string name="nag_off">leave me alone</string>
     <string name="nag_gently">remind me now and then</string>
     <string name="nag_hard">keep reminding me</string>
+    <string name="repeat_title">Repeat</string>
+    <string name="repeat_once">only this once</string>
+    <string name="repeat_daily">every day</string>
+    <string name="repeat_workdays">every weekday</string>
+    <string name="repeat_weekly_on">every %1$s</string>
+    <string name="repeat_monthly">every month</string>
+    <string name="repeat_yearly">every year</string>
+    <string name="repeat_days">On chosen days</string>
+    <string name="weekday_1">Monday</string>
+    <string name="weekday_2">Tuesday</string>
+    <string name="weekday_3">Wednesday</string>
+    <string name="weekday_4">Thursday</string>
+    <string name="weekday_5">Friday</string>
+    <string name="weekday_6">Saturday</string>
+    <string name="weekday_7">Sunday</string>
+    <string name="weekday_short_1">Mon</string>
+    <string name="weekday_short_2">Tue</string>
+    <string name="weekday_short_3">Wed</string>
+    <string name="weekday_short_4">Thu</string>
+    <string name="weekday_short_5">Fri</string>
+    <string name="weekday_short_6">Sat</string>
+    <string name="weekday_short_7">Sun</string>
     <string name="ring_again">Ring again in 10 minutes</string>
 
     <!-- Account and sync -->

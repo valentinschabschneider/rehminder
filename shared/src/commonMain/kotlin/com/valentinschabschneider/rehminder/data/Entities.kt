@@ -77,4 +77,6 @@ data class ReminderEntity(
     // Not part of the Supabase table.
     @ColumnInfo(name = "shown_at") val shownAt: Long? = null,
     @ColumnInfo(name = "warned_at") val warnedAt: Long? = null,
+    /** Such as "weekly:TUESDAY". Null when it doesn't repeat. */
+    val repeats: String? = null,
 )

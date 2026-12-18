@@ -125,6 +125,28 @@
     <string name="nag_off">lass mich in Ruhe</string>
     <string name="nag_gently">erinnere mich ab und zu</string>
     <string name="nag_hard">erinnere mich immer wieder</string>
+    <string name="repeat_title">Wiederholen</string>
+    <string name="repeat_once">nur dieses eine Mal</string>
+    <string name="repeat_daily">jeden Tag</string>
+    <string name="repeat_workdays">jeden Werktag</string>
+    <string name="repeat_weekly_on">jeden %1$s</string>
+    <string name="repeat_monthly">jeden Monat</string>
+    <string name="repeat_yearly">jedes Jahr</string>
+    <string name="repeat_days">An bestimmten Tagen</string>
+    <string name="weekday_1">Montag</string>
+    <string name="weekday_2">Dienstag</string>
+    <string name="weekday_3">Mittwoch</string>
+    <string name="weekday_4">Donnerstag</string>
+    <string name="weekday_5">Freitag</string>
+    <string name="weekday_6">Samstag</string>
+    <string name="weekday_7">Sonntag</string>
+    <string name="weekday_short_1">Mo</string>
+    <string name="weekday_short_2">Di</string>
+    <string name="weekday_short_3">Mi</string>
+    <string name="weekday_short_4">Do</string>
+    <string name="weekday_short_5">Fr</string>
+    <string name="weekday_short_6">Sa</string>
+    <string name="weekday_short_7">So</string>
     <string name="ring_again">In 10 Minuten wieder klingeln</string>
 
     <!-- Account and sync -->
