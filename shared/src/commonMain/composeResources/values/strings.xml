@@ -166,6 +166,5 @@
     <string name="reminder_trip_ride">Leave %1$s for %2$s</string>
 
     <!-- Notes -->
-    <string name="notes_label">Notes</string>
-    <string name="notes_hint">Links, phone numbers, anything else</string>
+    <string name="notes_hint">Notes, links, phone numbers…</string>
 </resources>

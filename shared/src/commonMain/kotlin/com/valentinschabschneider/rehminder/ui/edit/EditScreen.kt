@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -99,7 +100,6 @@ import rehminder.shared.generated.resources.trip_add
 import rehminder.shared.generated.resources.trip_buffer
 import rehminder.shared.generated.resources.trip_buffer_none
 import rehminder.shared.generated.resources.notes_hint
-import rehminder.shared.generated.resources.notes_label
 import rehminder.shared.generated.resources.trip_estimate
 import rehminder.shared.generated.resources.trip_estimate_ride
 import rehminder.shared.generated.resources.trip_estimating
@@ -116,6 +116,9 @@ import rehminder.shared.generated.resources.trip_travel
 import rehminder.shared.generated.resources.trip_unknown
 
 private enum class Sheet { Place, Start, Deadline, Arrive }
+
+/** The corners of the title, the sentence and the notes fields. */
+internal val FieldShape = RoundedCornerShape(8.dp)
 
 /** Tapping the buffer goes through these. */
 private val TRIP_BUFFERS = listOf(0, 5, 10, 15, 30).map { it.minutes }
@@ -378,7 +381,7 @@ private fun TitleField(title: String, style: TextStyle, focus: Boolean, onChange
                 Modifier
                     .background(
                         MaterialTheme.colorScheme.primaryContainer,
-                        RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp),
+                        FieldShape.copy(bottomStart = CornerSize(0.dp), bottomEnd = CornerSize(0.dp)),
                     ),
             ) {
                 Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
@@ -399,10 +402,10 @@ private fun NotesField(notes: String, onChange: (String) -> Unit) {
         value = notes,
         onValueChange = { onChange(it.take(MAX_NOTES_LENGTH)) },
         modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-        label = { Text(stringResource(Res.string.notes_label)) },
         placeholder = { Text(stringResource(Res.string.notes_hint)) },
         minLines = 3,
         keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences),
+        shape = FieldShape,
     )
 }
 

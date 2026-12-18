@@ -166,6 +166,5 @@
     <string name="reminder_trip_ride">%1$s losfahren nach %2$s</string>
 
     <!-- Notizen -->
-    <string name="notes_label">Notizen</string>
-    <string name="notes_hint">Links, Telefonnummern, alles andere</string>
+    <string name="notes_hint">Notizen, Links, Telefonnummern…</string>
 </resources>

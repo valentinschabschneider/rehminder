@@ -289,13 +289,6 @@ private fun ReminderRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (!reminder.isDone && reminder.notes.isNotBlank()) {
-                NotesText(
-                    reminder.notes.trim(),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                )
-            }
         }
         val label = stringResource(Res.string.mark_done, reminder.displayTitle)
         OutlinedIconToggleButton(

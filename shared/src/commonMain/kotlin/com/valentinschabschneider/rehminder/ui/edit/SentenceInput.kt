@@ -89,7 +89,7 @@ internal fun SentenceInput(viewModel: EditViewModel, modifier: Modifier = Modifi
             },
             keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { go(sentence) }),
-            shape = MaterialTheme.shapes.large,
+            shape = FieldShape,
             trailingIcon = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     when {
