@@ -276,12 +276,12 @@ insert into private.parse_reminder_calls (user_id, day, calls)
   values ('00000000-0000-0000-0000-00000000000b', (now() at time zone 'utc')::date - 1, 50);
 select private.purge();
 select results_eq(
-  $$select id from reminders where id::text like '4%' order by id$$,
+  $$select id from reminders where id::text like '40000000-%' order by id$$,
   $$values ('40000000-0000-0000-0000-000000000002'::uuid), ('40000000-0000-0000-0000-000000000003'::uuid)$$,
   'reminders deleted over 90 days ago are purged, done ones stay'
 );
 select results_eq(
-  $$select id from places where id::text like '3%' order by id$$,
+  $$select id from places where id::text like '30000000-%' order by id$$,
   $$values ('30000000-0000-0000-0000-000000000002'::uuid), ('30000000-0000-0000-0000-000000000003'::uuid)$$,
   'places deleted over 90 days ago are purged unless a reminder still uses them'
 );
