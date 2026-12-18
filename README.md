@@ -2,7 +2,7 @@
 
 A reminder app that reminds you when you can actually do something, such as when you get home, and rings your phone if it still isn't done by your deadline.
 
-> **Status:** early development, Android only so far.
+> **Status:** early development. Android works, iOS only shows the screens so far.
 
 The app works without an account, and everything then stays on the phone. Signing in with Google is optional and syncs reminders through Supabase.
 
@@ -19,7 +19,7 @@ The app works without an account, and everything then stays on the phone. Signin
 - Any store of a kind, such as every supermarket ([#5](https://github.com/valentinschabschneider/rehminder/issues/5))
 - Birthdays ([#4](https://github.com/valentinschabschneider/rehminder/issues/4)), calendar ([#2](https://github.com/valentinschabschneider/rehminder/issues/2)) and leaving on time ([#6](https://github.com/valentinschabschneider/rehminder/issues/6))
 - Voice and free-text input ([#7](https://github.com/valentinschabschneider/rehminder/issues/7))
-- An iOS app
+- Alarms, notifications, places and sign-in on iOS
 
 ## How reminding works
 
@@ -39,6 +39,7 @@ It syncs a few seconds after each change, when the app opens, every hour through
 | --- | --- |
 | `shared` | Screens, rules, database and translations for Android and iOS (Kotlin Multiplatform, Compose Multiplatform, Room) |
 | `androidApp` | The Android app around the shared code |
+| `iosApp` | The Xcode project for the iOS app around the shared code |
 | `supabase` | Database migrations, access rules and their tests |
 
 ## Run the app
@@ -58,6 +59,25 @@ PLACES_API_KEY=your-key
 Without it, the app still builds and works, only the search is turned off.
 
 Restrict the key to the Places API (New) and to the app's package name with the SHA-1 fingerprints of both signing keys.
+
+### iOS
+
+You need a Mac with Xcode and JDK 17 or newer. Without a JDK on the Mac, the build uses the one that comes with Android Studio or IntelliJ IDEA.
+
+```shell
+open iosApp/iosApp.xcodeproj
+```
+
+Run the `iosApp` scheme on a simulator or an iPhone. Xcode builds the shared code through Gradle first, which takes a few minutes the first time.
+
+The iOS app shows the screens and keeps reminders in its own database. Alarms, notifications, place search, location, permissions and sign-in do nothing yet.
+
+To run it on an iPhone, put your signing team into `iosApp/Configuration/Local.xcconfig`, which stays out of Git. A free personal team needs its own bundle ID. Once you are signed in to Xcode, `defaults read com.apple.dt.Xcode IDEProvisioningTeamByIdentifier` shows your team ID.
+
+```properties
+DEVELOPMENT_TEAM = YOUR_TEAM_ID
+BUNDLE_ID = com.valentinschabschneider.rehminder.YOUR_TEAM_ID
+```
 
 ### Release build to share
 
