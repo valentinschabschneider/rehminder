@@ -1,10 +1,12 @@
 package com.valentinschabschneider.rehminder.parse
 
 import com.valentinschabschneider.rehminder.domain.DeadlineAction
+import com.valentinschabschneider.rehminder.domain.Frequency
 import com.valentinschabschneider.rehminder.domain.GeoPoint
 import com.valentinschabschneider.rehminder.domain.Place
 import com.valentinschabschneider.rehminder.domain.PlaceTrigger
 import com.valentinschabschneider.rehminder.domain.Reminder
+import com.valentinschabschneider.rehminder.domain.Repeat
 import com.valentinschabschneider.rehminder.domain.TravelMode
 import com.valentinschabschneider.rehminder.domain.Trip
 import kotlin.test.Test
@@ -34,6 +36,14 @@ class UnderstoodTest {
         assertEquals(home, reminder.place)
         assertEquals(PlaceTrigger.Leave, reminder.placeTrigger)
         assertNull(request)
+    }
+
+    @Test
+    fun everyDayRepeats() {
+        val parsed = ParsedReminder(title = "App testen", notBefore = "2026-12-19T06:00:00.000Z", repeat = "daily")
+        val reminder = empty.understood(parsed, emptyList()).reminder
+        assertEquals(Repeat(Frequency.Daily), reminder.repeat)
+        assertEquals(reminder.repeat, reminder.understood(ParsedReminder(title = "x"), emptyList()).reminder.repeat)
     }
 
     @Test

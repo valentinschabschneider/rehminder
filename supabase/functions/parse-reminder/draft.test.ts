@@ -23,6 +23,8 @@ const empty: ModelAnswer = {
   placeTrigger: "unknown",
   arriveBy: null,
   travelMode: "unknown",
+  repeat: "none",
+  repeatDays: [],
 };
 
 test("local times become UTC, also across daylight saving", () => {
@@ -89,4 +91,16 @@ test("bad requests are refused", () => {
   assert.notEqual(checkRequest({ ...request, text: "a".repeat(501) }), null);
   assert.notEqual(checkRequest({ ...request, timeZone: "Mars/Base" }), null);
   assert.notEqual(checkRequest({ ...request, savedPlaces: [1] }), null);
+});
+
+test("repeats are returned as the app stores them, and need a time", () => {
+  const repeat = (answer: Partial<ModelAnswer>) => toDraft({ ...empty, ...answer }, request).repeat;
+  const start = "2026-12-22T07:00"; // a Tuesday
+  assert.equal(repeat({ repeat: "daily", start }), "daily");
+  assert.equal(repeat({ repeat: "weekly", start }), "weekly");
+  assert.equal(repeat({ repeat: "weekly", repeatDays: ["TUESDAY"], start }), "weekly");
+  assert.equal(repeat({ repeat: "weekly", repeatDays: ["FRIDAY", "TUESDAY"], start }), "weekly:TUESDAY,FRIDAY");
+  assert.equal(repeat({ repeat: "yearly", deadline: start }), "yearly");
+  assert.equal(repeat({ repeat: "none", start }), null);
+  assert.equal(repeat({ repeat: "daily" }), null);
 });

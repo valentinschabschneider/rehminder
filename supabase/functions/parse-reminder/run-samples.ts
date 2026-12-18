@@ -14,6 +14,7 @@ type Expect = Partial<{
   placeTrigger: string;
   arriveBy: string | null;
   travelMode: string;
+  repeat: string;
 }>;
 
 const data = JSON.parse(readFileSync(new URL("./samples.json", import.meta.url), "utf8"));
@@ -90,6 +91,8 @@ for (const sample of data.samples as { language: string; text: string; noSaved?:
     // Every sentence that isn't a trip must not become one.
     if (draft.arriveBy !== at(e.arriveBy)) problems.push("arriveBy");
     if (e.travelMode && draft.travelMode !== e.travelMode) problems.push("travelMode");
+    // Every sentence that doesn't say so must not repeat.
+    if (draft.repeat !== (e.repeat ?? null)) problems.push("repeat");
   }
   failedFields += problems.length;
   if (problems.length === 0) passed++;

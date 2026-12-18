@@ -145,6 +145,31 @@
       "language": "de",
       "text": "Heute Abend zu Hause Rechnung bezahlen, ruf mich an falls ich es um 22 Uhr noch nicht erledigt hab",
       "expect": { "title": ["rechnung"], "start": "2026-12-18T18:00", "deadline": "2026-12-18T22:00", "deadlineAction": "ring", "place": "saved:Zuhause", "placeTrigger": "arrive" }
+    },
+    {
+      "language": "de",
+      "text": "erinnere die App zu testen und das ganze jeden Tag um 7 uhr",
+      "expect": {"title": ["app"], "start": "2026-12-19T07:00", "deadline": null, "place": null, "repeat": "daily"}
+    },
+    {
+      "language": "de",
+      "text": "Jeden Dienstag um 19 Uhr Müll rausbringen",
+      "expect": {"title": ["müll"], "start": "2026-12-22T19:00", "repeat": "weekly"}
+    },
+    {
+      "language": "en",
+      "text": "Take my vitamins every weekday at 8 in the morning",
+      "expect": {"title": ["vitamin"], "start": "2026-12-21T08:00", "repeat": "weekly:MONDAY,TUESDAY,WEDNESDAY,THURSDAY,FRIDAY"}
+    },
+    {
+      "language": "de",
+      "text": "Montags und donnerstags um 18 Uhr Blumen gießen",
+      "expect": {"title": ["blumen"], "start": "2026-12-21T18:00", "repeat": "weekly:MONDAY,THURSDAY"}
+    },
+    {
+      "language": "en",
+      "text": "Pay the rent every month by the 1st",
+      "expect": {"title": ["rent"], "deadline": "2027-01-01T20:00", "repeat": "monthly"}
     }
   ]
 }

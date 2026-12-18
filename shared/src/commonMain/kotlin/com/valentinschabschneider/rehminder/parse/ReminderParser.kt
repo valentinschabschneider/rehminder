@@ -4,6 +4,7 @@ import com.valentinschabschneider.rehminder.domain.DeadlineAction
 import com.valentinschabschneider.rehminder.domain.Place
 import com.valentinschabschneider.rehminder.domain.PlaceTrigger
 import com.valentinschabschneider.rehminder.domain.Reminder
+import com.valentinschabschneider.rehminder.domain.Repeat
 import com.valentinschabschneider.rehminder.domain.MAX_NOTES_LENGTH
 import com.valentinschabschneider.rehminder.domain.TravelMode
 import com.valentinschabschneider.rehminder.domain.Trip
@@ -42,6 +43,8 @@ data class ParsedReminder(
     /** "Be at the place by this time": makes the reminder a trip. */
     val arriveBy: String? = null,
     val travelMode: String? = null,
+    /** As stored, such as "daily" or "weekly:MONDAY,FRIDAY". */
+    val repeat: String? = null,
 )
 
 /**
@@ -127,6 +130,7 @@ fun Reminder.understood(
         place = saved ?: place,
         anyStore = if (saved != null) null else anyStore,
         placeTrigger = trigger ?: placeTrigger,
+        repeat = Repeat.parse(parsed.repeat) ?: repeat,
     )
     // A trip has no start or deadline of its own: the phone works out when to leave.
     val reminder = if (arriveBy == null) {

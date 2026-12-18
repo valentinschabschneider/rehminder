@@ -45,6 +45,16 @@ Fill the fields like this:
 - travelMode: for a trip, how they get there if they say so: "drive" (Auto, car, fahren), "transit" (Öffis,
   Bus, Bahn, U-Bahn, Zug, train, public transport), "bicycle" (Rad, bike), "walk" (zu Fuß, walking).
   Otherwise "unknown".
+- repeat: "daily" (every day, jeden Tag, täglich, jeden Morgen, jeden Abend), "weekly" (every Tuesday, jeden
+  Dienstag, dienstags, wöchentlich, every weekday, werktags), "monthly" (every month, monatlich, am Ersten
+  jedes Monats), "yearly" (every year, jährlich, birthdays if they say every year). Otherwise "none".
+  Other rhythms, such as every two weeks, can't be set: use "none".
+- repeatDays: for "weekly", the weekdays named ("Montag und Donnerstag"); every weekday/werktags is MONDAY to
+  FRIDAY. Empty if none is named, and for every other repeat.
+  A repeating reminder always needs a first time: set start (or deadline or arriveBy, by the rules above) to
+  the next time it comes up. "every day at 7" is a start at the next 07:00, today if that is still ahead and
+  otherwise tomorrow. With weekdays, the first time is on the next of those days. Without a time of day, use 09:00.
+  Leave the repeat words out of the title.
 
 Times:
 - Today, the current weekday and the current time are given. Resolve "today", "tonight", "tomorrow",

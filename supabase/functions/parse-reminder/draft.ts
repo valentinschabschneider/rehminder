@@ -31,7 +31,12 @@ export interface ModelAnswer {
   placeTrigger: "arrive" | "leave" | "unknown" | null;
   arriveBy: string | null;
   travelMode: "drive" | "transit" | "bicycle" | "walk" | "unknown" | null;
+  repeat: "none" | "daily" | "weekly" | "monthly" | "yearly" | null;
+  /** Only for a weekly repeat. */
+  repeatDays: string[] | null;
 }
+
+export const WEEKDAYS = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
 
 /** What the app gets back. Every field may be null, which means "leave it as the form's default". */
 export interface ReminderDraft {
@@ -52,6 +57,8 @@ export interface ReminderDraft {
   /** "Be at the place by this time" (UTC instant, ISO). The app works out when to leave. */
   arriveBy: string | null;
   travelMode: "drive" | "transit" | "bicycle" | "walk" | null;
+  /** As the app stores it: "daily", "weekly", "weekly:MONDAY,FRIDAY", "monthly" or "yearly". */
+  repeat: string | null;
 }
 
 export const MODEL_SCHEMA = {
@@ -86,6 +93,12 @@ export const MODEL_SCHEMA = {
       description: "Local time YYYY-MM-DDTHH:MM by which the user has to be at the place.",
     },
     travelMode: { type: "string", enum: ["drive", "transit", "bicycle", "walk", "unknown"] },
+    repeat: { type: "string", enum: ["none", "daily", "weekly", "monthly", "yearly"] },
+    repeatDays: {
+      type: "array",
+      items: { type: "string", enum: WEEKDAYS },
+      description: "The weekdays of a weekly repeat. Empty otherwise.",
+    },
   },
   required: [
     "title",
@@ -99,6 +112,8 @@ export const MODEL_SCHEMA = {
     "placeTrigger",
     "arriveBy",
     "travelMode",
+    "repeat",
+    "repeatDays",
   ],
   additionalProperties: false,
 } as const;
@@ -174,7 +189,20 @@ export function toDraft(answer: ModelAnswer, request: ParseRequest): ReminderDra
       : null,
     arriveBy,
     travelMode: arriveBy && answer.travelMode && answer.travelMode !== "unknown" ? answer.travelMode : null,
+    // The next times are counted from the same time as in the app.
+    repeat: toRepeat(answer, deadline ?? arriveBy ?? notBefore, request.timeZone),
   };
+}
+
+function toRepeat(answer: ModelAnswer, anchor: string | null, timeZone: string): string | null {
+  if (!anchor || !answer.repeat || answer.repeat === "none") return null;
+  if (answer.repeat !== "weekly") return answer.repeat;
+  const days = WEEKDAYS.filter((day) => answer.repeatDays?.includes(day));
+  if (days.length === 7) return "daily";
+  const weekday = new Intl.DateTimeFormat("en", { timeZone, weekday: "long" }).format(new Date(anchor));
+  // The weekday of its own date is what a plain weekly repeat means.
+  if (days.length === 0 || (days.length === 1 && days[0] === weekday.toUpperCase())) return "weekly";
+  return `weekly:${days.join(",")}`;
 }
 
 function matchSavedPlace(name: string | null, saved: string[]): string | null {
