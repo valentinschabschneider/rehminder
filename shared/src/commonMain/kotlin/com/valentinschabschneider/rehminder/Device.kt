@@ -38,3 +38,9 @@ interface DevicePermissions {
     fun turnOnLocation()
     fun requestRingOverLockScreen()
 }
+
+/** Small settings that stay on this phone and are never synced. */
+interface Preferences {
+    /** False until the user finished or skipped the tutorial on first launch. */
+    var tutorialDone: Boolean
+}

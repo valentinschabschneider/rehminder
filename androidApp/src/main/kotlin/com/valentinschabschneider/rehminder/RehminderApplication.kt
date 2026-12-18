@@ -17,6 +17,7 @@ class RehminderApplication : Application(), ContainerOwner {
             AndroidPlaceSearch(this, BuildConfig.PLACES_API_KEY),
             // The same Google Cloud key as the place search.
             androidRoutes(this, BuildConfig.PLACES_API_KEY),
+            AndroidPreferences(this),
         )
             .apply { account.scheduler = SyncWorker.Scheduler(this@RehminderApplication) }
     }

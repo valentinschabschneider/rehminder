@@ -114,8 +114,26 @@ import rehminder.shared.generated.resources.trip_sentence
 import rehminder.shared.generated.resources.trip_there
 import rehminder.shared.generated.resources.trip_travel
 import rehminder.shared.generated.resources.trip_unknown
+import com.valentinschabschneider.rehminder.ui.tutorial.CoachBubble
+import com.valentinschabschneider.rehminder.ui.tutorial.PermissionExplainer
+import com.valentinschabschneider.rehminder.ui.tutorial.TutorialStep
+import rehminder.shared.generated.resources.tutorial_example_title
+import rehminder.shared.generated.resources.tutorial_home
+import rehminder.shared.generated.resources.tutorial_location_steps
+import rehminder.shared.generated.resources.tutorial_location_text
+import rehminder.shared.generated.resources.tutorial_location_title
+import rehminder.shared.generated.resources.tutorial_ring_text
+import rehminder.shared.generated.resources.tutorial_ring_title
+import rehminder.shared.generated.resources.tutorial_skip
+import rehminder.shared.generated.resources.tutorial_step_deadline
+import rehminder.shared.generated.resources.tutorial_step_place
+import rehminder.shared.generated.resources.tutorial_step_save
+import rehminder.shared.generated.resources.tutorial_step_title
 
 private enum class Sheet { Place, Start, Deadline, Arrive }
+
+/** A permission that the tutorial explains before Android asks for it. */
+private enum class Explain { Location, Ring }
 
 /** The corners of the title, the sentence and the notes fields. */
 internal val FieldShape = RoundedCornerShape(8.dp)
@@ -125,7 +143,15 @@ private val TRIP_BUFFERS = listOf(0, 5, 10, 15, 30).map { it.minutes }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EditScreen(viewModel: EditViewModel, permissions: DevicePermissions, onClose: () -> Unit) {
+fun EditScreen(
+    viewModel: EditViewModel,
+    permissions: DevicePermissions,
+    onClose: () -> Unit,
+    /** Walks through an example reminder on first launch. */
+    tutorial: Boolean = false,
+    onSkipTutorial: () -> Unit = onClose,
+    onSaved: () -> Unit = onClose,
+) {
     val loaded by viewModel.draft.collectAsStateWithLifecycle()
     val now = rememberNow()
     var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
@@ -144,6 +170,28 @@ fun EditScreen(viewModel: EditViewModel, permissions: DevicePermissions, onClose
         }
     }
 
+    var step by rememberSaveable { mutableStateOf(TutorialStep.Title) }
+    var explain by rememberSaveable { mutableStateOf<Explain?>(null) }
+    val places by viewModel.places.collectAsStateWithLifecycle()
+    val exampleTitle = stringResource(Res.string.tutorial_example_title)
+    val homeName = stringResource(Res.string.tutorial_home)
+    if (tutorial) {
+        LaunchedEffect(Unit) { viewModel.startExample(exampleTitle) }
+        LaunchedEffect(draft?.place) { if (draft?.place != null && step <= TutorialStep.Place) step = TutorialStep.Deadline }
+    }
+    fun openPlace() {
+        // Without saved places, the tutorial goes straight to setting up home.
+        if (tutorial && places.none { it.isSaved }) placeQuery = PlaceRequest(name = homeName)
+        sheet = Sheet.Place
+    }
+    val openSheet: (Sheet) -> Unit = {
+        when {
+            it != Sheet.Place -> sheet = it
+            tutorial && !(permissions.location && permissions.backgroundLocation) -> explain = Explain.Location
+            else -> openPlace()
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -155,6 +203,9 @@ fun EditScreen(viewModel: EditViewModel, permissions: DevicePermissions, onClose
                     IconButton(onClick = onClose) { Icon(AppIcons.Back, stringResource(Res.string.back)) }
                 },
                 actions = {
+                    if (tutorial) {
+                        TextButton(onClick = onSkipTutorial) { Text(stringResource(Res.string.tutorial_skip)) }
+                    }
                     if (!viewModel.isNew) {
                         IconButton(onClick = { confirmDelete = true }) {
                             Icon(AppIcons.Delete, stringResource(Res.string.delete))
@@ -174,13 +225,13 @@ fun EditScreen(viewModel: EditViewModel, permissions: DevicePermissions, onClose
                 .padding(horizontal = 24.dp),
         ) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 16.dp)) {
-                if (viewModel.isNew) SentenceInput(viewModel, Modifier.padding(bottom = 24.dp))
+                if (viewModel.isNew && !tutorial) SentenceInput(viewModel, Modifier.padding(bottom = 24.dp))
                 Sentence(
                     draft,
                     now,
-                    focusTitle = viewModel.isNew,
+                    focusTitle = viewModel.isNew && !tutorial,
                     onTitleChange = { title -> viewModel.change { it.copy(title = title) } },
-                    onOpenSheet = { sheet = it },
+                    onOpenSheet = openSheet,
                     onToggleAction = {
                         viewModel.change {
                             val ring = it.deadlineAction == DeadlineAction.Ring
@@ -189,15 +240,45 @@ fun EditScreen(viewModel: EditViewModel, permissions: DevicePermissions, onClose
                     },
                     onChangeTrip = { change -> viewModel.change { it.copy(trip = it.trip?.let(change)) } },
                 )
+                if (tutorial) {
+                    val ring = stringResource(Res.string.sentence_ring)
+                    val bubble: Pair<String, (() -> Unit)?> = when (step) {
+                        TutorialStep.Title -> stringResource(Res.string.tutorial_step_title) to { step = TutorialStep.Place }
+                        TutorialStep.Place -> stringResource(
+                            Res.string.tutorial_step_place,
+                            stringResource(Res.string.sentence_anywhere),
+                        ) to { step = TutorialStep.Deadline }
+                        TutorialStep.Deadline -> stringResource(
+                            Res.string.tutorial_step_deadline,
+                            draft.deadline?.let { stringResource(Res.string.sentence_by, momentText(it, now, short = true)) }
+                                ?: "",
+                            ring,
+                        ) to {
+                            val rings = draft.deadline != null && draft.deadlineAction == DeadlineAction.Ring
+                            if (rings && !permissions.ringOverLockScreen) {
+                                explain = Explain.Ring
+                            } else {
+                                step = TutorialStep.Save
+                            }
+                        }
+                        TutorialStep.Save -> stringResource(Res.string.tutorial_step_save) to null
+                    }
+                    CoachBubble(step, bubble.first, bubble.second, Modifier.padding(top = 24.dp))
+                }
                 Details(draft, problem, estimate, now)
-                TextButton(
-                    onClick = { viewModel.setTrip(draft.trip == null) },
-                    modifier = Modifier.padding(top = 8.dp),
-                ) { Text(stringResource(if (draft.trip == null) Res.string.trip_add else Res.string.trip_remove)) }
-                NotesField(draft.notes) { notes -> viewModel.change { it.copy(notes = notes) } }
+                if (!tutorial) {
+                    TextButton(
+                        onClick = { viewModel.setTrip(draft.trip == null) },
+                        modifier = Modifier.padding(top = 8.dp),
+                    ) { Text(stringResource(if (draft.trip == null) Res.string.trip_add else Res.string.trip_remove)) }
+                    NotesField(draft.notes) { notes -> viewModel.change { it.copy(notes = notes) } }
+                }
             }
             Button(
-                onClick = { viewModel.save(onClose) },
+                onClick = {
+                    if (tutorial && !permissions.notifications) permissions.requestNotifications()
+                    viewModel.save(onSaved)
+                },
                 enabled = problem == null,
                 modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp).heightIn(min = 60.dp),
             ) { Text(stringResource(Res.string.reminder_save), style = MaterialTheme.typography.titleMedium) }
@@ -240,6 +321,47 @@ fun EditScreen(viewModel: EditViewModel, permissions: DevicePermissions, onClose
             )
             null -> Unit
         }
+    }
+
+    when (explain) {
+        Explain.Location -> PermissionExplainer(
+            AppIcons.Pin,
+            Res.string.tutorial_location_title,
+            Res.string.tutorial_location_text,
+            Res.string.tutorial_location_steps,
+            onContinue = {
+                explain = null
+                if (!permissions.location) {
+                    permissions.requestLocation { granted ->
+                        if (granted && !permissions.backgroundLocation) permissions.requestBackgroundLocation()
+                        openPlace()
+                    }
+                } else {
+                    permissions.requestBackgroundLocation()
+                    openPlace()
+                }
+            },
+            onNotNow = {
+                explain = null
+                openPlace()
+            },
+        )
+        Explain.Ring -> PermissionExplainer(
+            AppIcons.Bell,
+            Res.string.tutorial_ring_title,
+            Res.string.tutorial_ring_text,
+            steps = null,
+            onContinue = {
+                explain = null
+                step = TutorialStep.Save
+                permissions.requestRingOverLockScreen()
+            },
+            onNotNow = {
+                explain = null
+                step = TutorialStep.Save
+            },
+        )
+        null -> Unit
     }
 
     if (confirmDelete) {

@@ -167,4 +167,33 @@
 
     <!-- Notizen -->
     <string name="notes_hint">Notizen, Links, Telefonnummern…</string>
+
+    <!-- Tutorial beim ersten Start -->
+    <string name="tutorial_welcome_title">Oh Reh, schon wieder vergessen?</string>
+    <string name="tutorial_welcome_text">Rehminder erinnert dich nicht im falschen Moment. Es wartet, bis du es wirklich erledigen kannst.</string>
+    <string name="tutorial_idea_place">Wenn du dort bist</string>
+    <string name="tutorial_idea_place_text">„Schwimmsachen packen“, wenn du heimkommst</string>
+    <string name="tutorial_idea_trip">Pünktlich dort sein</string>
+    <string name="tutorial_idea_trip_text">Sagt dir, wann du losmusst</string>
+    <string name="tutorial_idea_ring">Klingelt bei der Frist</string>
+    <string name="tutorial_idea_ring_text">Noch nicht erledigt? Dann klingelt dein Handy wie ein Wecker.</string>
+    <string name="tutorial_start">Mit einem Beispiel ausprobieren</string>
+    <string name="tutorial_skip">Überspringen</string>
+    <string name="tutorial_step">Schritt %1$d von %2$d</string>
+    <string name="tutorial_got_it">Verstanden</string>
+    <string name="tutorial_example_title">Schwimmsachen packen</string>
+    <string name="tutorial_home">Zuhause</string>
+    <string name="tutorial_step_title">Ein Beispiel: Du gehst morgen schwimmen, also muss die Tasche heute Abend gepackt sein. Ändere den Text, wenn du willst.</string>
+    <string name="tutorial_step_place">Das ist der Trick: Die Erinnerung wartet, bis du am richtigen Ort bist. Tipp auf „%1$s“ und wähl dein Zuhause.</string>
+    <string name="tutorial_step_deadline">Wenn es %1$s noch nicht erledigt ist, klingelt dein Handy wie ein Wecker. Tipp auf „%2$s“, wenn dir eine leise Mitteilung reicht.</string>
+    <string name="tutorial_step_save">Das war's. Speichere sie, und Rehminder kümmert sich um den Rest.</string>
+    <string name="tutorial_location_title">Damit es merkt, wenn du heimkommst</string>
+    <string name="tutorial_location_text">Rehminder braucht deinen Standort, auch wenn die App geschlossen ist. Es prüft nur, ob du an einem deiner Orte bist, und verfolgt nicht, wo du hingehst.</string>
+    <string name="tutorial_location_steps">Android fragt zweimal. Wähl zuerst „Nur während der Nutzung der App“ und dann „Immer zulassen“.</string>
+    <string name="tutorial_ring_title">Damit es wie ein Wecker klingeln kann</string>
+    <string name="tutorial_ring_text">Erlaube auf der nächsten Seite Vollbild-Benachrichtigungen, damit eine klingelnde Erinnerung auch auf dem Sperrbildschirm erscheint.</string>
+    <string name="tutorial_continue">Weiter</string>
+    <string name="tutorial_not_now">Jetzt nicht</string>
+    <string name="tutorial_sign_in_title">Deine Erinnerungen sichern?</string>
+    <string name="tutorial_replay">Tutorial noch einmal zeigen</string>
 </resources>

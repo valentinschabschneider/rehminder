@@ -40,6 +40,13 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.valentinschabschneider.rehminder.domain.DeadlineAction
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atTime
+import kotlinx.datetime.plus
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
 
 /** What the form says about the leave time. */
 sealed interface TripEstimate {
@@ -53,6 +60,13 @@ sealed interface TripEstimate {
 internal fun nextFullHour(now: Instant): Instant {
     val hour = 1.hours.inWholeMilliseconds
     return Instant.fromEpochMilliseconds((now.toEpochMilliseconds() / hour + 2) * hour)
+}
+
+/** 11 pm today, or tomorrow when that is less than an hour away. */
+internal fun tonightAt11(now: Instant, zone: TimeZone = TimeZone.currentSystemDefault()): Instant {
+    val today = now.toLocalDateTime(zone).date
+    val tonight = today.atTime(23, 0).toInstant(zone)
+    return if (tonight - now >= 1.hours) tonight else today.plus(1, DateTimeUnit.DAY).atTime(23, 0).toInstant(zone)
 }
 
 enum class DraftProblem { NoTitle, DeadlineBeforeStart, DeadlinePassed, TripWithoutPlace }
@@ -110,6 +124,12 @@ class EditViewModel(
     }
 
     fun change(transform: (Reminder) -> Reminder) = mutableDraft.update { it?.let(transform) }
+
+    /** The tutorial's example: pack the swim bag at home, and ring tonight at 11 pm if it isn't done. */
+    fun startExample(title: String) = change {
+        if (it.title.isNotEmpty()) it
+        else it.copy(title = title, deadline = tonightAt11(Clock.System.now()), deadlineAction = DeadlineAction.Ring)
+    }
 
     /** Null while there is nothing to estimate. */
     private val mutableEstimate = MutableStateFlow<TripEstimate?>(null)

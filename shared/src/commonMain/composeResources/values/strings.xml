@@ -167,4 +167,33 @@
 
     <!-- Notes -->
     <string name="notes_hint">Notes, links, phone numbers…</string>
+
+    <!-- First launch tutorial -->
+    <string name="tutorial_welcome_title">Oh deer, forgot again?</string>
+    <string name="tutorial_welcome_text">Rehminder doesn't nag you at the wrong time. It waits until you can actually do it.</string>
+    <string name="tutorial_idea_place">When you're there</string>
+    <string name="tutorial_idea_place_text">“Pack swim stuff” when you get home</string>
+    <string name="tutorial_idea_trip">Be there on time</string>
+    <string name="tutorial_idea_trip_text">Tells you when it's time to leave</string>
+    <string name="tutorial_idea_ring">Rings at the deadline</string>
+    <string name="tutorial_idea_ring_text">Still not done? Your phone rings like an alarm.</string>
+    <string name="tutorial_start">Try it with an example</string>
+    <string name="tutorial_skip">Skip</string>
+    <string name="tutorial_step">Step %1$d of %2$d</string>
+    <string name="tutorial_got_it">Got it</string>
+    <string name="tutorial_example_title">pack swim stuff</string>
+    <string name="tutorial_home">Home</string>
+    <string name="tutorial_step_title">Here's an example: you're going swimming tomorrow, so the bag has to be packed tonight. Change the words if you like.</string>
+    <string name="tutorial_step_place">This is the clever bit: the reminder waits until you're at the right place. Tap “%1$s” and pick your home.</string>
+    <string name="tutorial_step_deadline">If it's still not done %1$s, your phone rings like an alarm. Tap “%2$s” if a quiet notification is enough.</string>
+    <string name="tutorial_step_save">That's it. Save it, and Rehminder takes it from here.</string>
+    <string name="tutorial_location_title">To notice when you get home</string>
+    <string name="tutorial_location_text">Rehminder needs your location, also while the app is closed. It only checks whether you're at one of your places and doesn't track where you go.</string>
+    <string name="tutorial_location_steps">Android asks twice. Choose “While using the app” first, then “Allow all the time”.</string>
+    <string name="tutorial_ring_title">So it can ring like an alarm</string>
+    <string name="tutorial_ring_text">On the next screen, allow full-screen notifications, so a ringing reminder also shows on the lock screen.</string>
+    <string name="tutorial_continue">Continue</string>
+    <string name="tutorial_not_now">Not now</string>
+    <string name="tutorial_sign_in_title">Keep your reminders safe?</string>
+    <string name="tutorial_replay">Show the tutorial again</string>
 </resources>

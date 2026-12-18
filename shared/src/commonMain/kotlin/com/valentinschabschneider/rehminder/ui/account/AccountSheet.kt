@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import rehminder.shared.generated.resources.Res
+import rehminder.shared.generated.resources.tutorial_replay
 import rehminder.shared.generated.resources.account_intro
 import rehminder.shared.generated.resources.account_sign_in
 import rehminder.shared.generated.resources.account_sign_in_failed
@@ -107,7 +108,7 @@ class AccountViewModel(private val account: Account) : ViewModel() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AccountSheet(viewModel: AccountViewModel, google: GoogleSignIn, onClose: () -> Unit) {
+fun AccountSheet(viewModel: AccountViewModel, google: GoogleSignIn, onClose: () -> Unit, onShowTutorial: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val sync by viewModel.sync.collectAsStateWithLifecycle()
     val ui by viewModel.ui.collectAsStateWithLifecycle()
@@ -121,6 +122,9 @@ fun AccountSheet(viewModel: AccountViewModel, google: GoogleSignIn, onClose: () 
             when (val account = state) {
                 is AccountState.SignedIn -> SignedIn(account, sync, unsynced, ui, viewModel)
                 else -> SignedOut(ui) { viewModel.signIn(google) }
+            }
+            TextButton(onClick = onShowTutorial, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(Res.string.tutorial_replay))
             }
         }
     }

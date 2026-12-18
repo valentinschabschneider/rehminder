@@ -23,16 +23,41 @@ import com.valentinschabschneider.rehminder.ui.edit.EditScreen
 import com.valentinschabschneider.rehminder.ui.edit.EditViewModel
 import com.valentinschabschneider.rehminder.ui.home.HomeScreen
 import com.valentinschabschneider.rehminder.ui.home.HomeViewModel
+import com.valentinschabschneider.rehminder.ui.tutorial.SignInOffer
+import com.valentinschabschneider.rehminder.ui.tutorial.WelcomeScreen
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import kotlinx.coroutines.flow.first
 
 private const val HOME = "home"
 private const val EDIT = "edit"
+private const val WELCOME = "welcome"
+private const val TUTORIAL = "tutorial"
 
 @Composable
 fun App(container: AppContainer, permissions: DevicePermissions, googleSignIn: GoogleSignIn) {
     val navigation = rememberNavController()
+    val preferences = container.preferences
+    val firstLaunch = remember { !preferences.tutorialDone }
+    var showAccount by rememberSaveable { mutableStateOf(false) }
+    var offerSignIn by rememberSaveable { mutableStateOf(false) }
+
+    /** Leaves the tutorial for the list, also when it was skipped. */
+    fun finishTutorial(saved: Boolean) {
+        preferences.tutorialDone = true
+        offerSignIn = saved && container.account.state.value !is AccountState.SignedIn
+        navigation.navigate(HOME) { popUpTo(navigation.graph.id) { inclusive = true } }
+    }
+
+    if (firstLaunch) {
+        LaunchedEffect(Unit) {
+            // Someone who used the app before this version already knows it.
+            if (container.repository.reminders.first().isNotEmpty()) finishTutorial(saved = false)
+        }
+    }
 
     @Composable
-    fun Edit(id: String?) = EditScreen(
+    fun Edit(id: String?, tutorial: Boolean = false) = EditScreen(
         viewModel {
             EditViewModel(
                 id,
@@ -46,15 +71,27 @@ fun App(container: AppContainer, permissions: DevicePermissions, googleSignIn: G
             )
         },
         permissions,
-        onClose = { navigation.popBackStack(HOME, inclusive = false) },
+        onClose = {
+            if (tutorial) finishTutorial(saved = false) else navigation.popBackStack(HOME, inclusive = false)
+        },
+        tutorial = tutorial,
+        onSaved = {
+            if (tutorial) finishTutorial(saved = true) else navigation.popBackStack(HOME, inclusive = false)
+        },
     )
 
     CompositionLocalProvider(LocalDevice provides container.device) {
         RehminderTheme {
-            NavHost(navigation, startDestination = HOME) {
+            NavHost(navigation, startDestination = if (firstLaunch) WELCOME else HOME) {
+                composable(WELCOME) {
+                    WelcomeScreen(
+                        onStart = { navigation.navigate(TUTORIAL) { launchSingleTop = true } },
+                        onSkip = { finishTutorial(saved = false) },
+                    )
+                }
+                composable(TUTORIAL) { Edit(id = null, tutorial = true) }
                 composable(HOME) {
                     val account by container.account.state.collectAsStateWithLifecycle()
-                    var showAccount by rememberSaveable { mutableStateOf(false) }
                     HomeScreen(
                         viewModel { HomeViewModel(container.repository, container.engine) },
                         permissions,
@@ -68,6 +105,19 @@ fun App(container: AppContainer, permissions: DevicePermissions, googleSignIn: G
                             viewModel { AccountViewModel(container.account) },
                             googleSignIn,
                             onClose = { showAccount = false },
+                            onShowTutorial = {
+                                showAccount = false
+                                navigation.navigate(WELCOME) { launchSingleTop = true }
+                            },
+                        )
+                    }
+                    if (offerSignIn) {
+                        SignInOffer(
+                            onSignIn = {
+                                offerSignIn = false
+                                showAccount = true
+                            },
+                            onNotNow = { offerSignIn = false },
                         )
                     }
                 }

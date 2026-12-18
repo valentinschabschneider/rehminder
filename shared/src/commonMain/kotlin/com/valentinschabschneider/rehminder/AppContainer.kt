@@ -35,6 +35,7 @@ class AppContainer(
     val device: Device,
     val placeSearch: PlaceSearch,
     travelTimes: TravelTimes,
+    val preferences: Preferences,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 

@@ -26,6 +26,24 @@ internal object AppIcons {
     val Plus = icon("Plus", "M12 5v14M5 12h14")
     val Search = icon("Search", "M4 11a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M20 20l-4-4")
 
+    /** The app icon: a bell with antlers, because "Reh" is German for roe deer. */
+    val Logo = ImageVector.Builder("Logo", 24.dp, 24.dp, 24f, 24f)
+        .addPath(
+            addPathNodes(
+                "M12,8.2C8.9,8.2 6.9,10.4 6.9,13.4V16.6L5.2,18.6V19.4H18.8V18.6L17.1,16.6V13.4C17.1,10.4 15.1,8.2 12,8.2Z" +
+                    "M10.1,20.4H13.9C13.9,21.5 13.1,22.3 12,22.3C10.9,22.3 10.1,21.5 10.1,20.4Z",
+            ),
+            fill = SolidColor(Color.Black),
+        )
+        .addPath(
+            addPathNodes("M9.7,8.6L8.4,2.2M8.9,5.2L5.9,3.6M14.3,8.6L15.6,2.2M15.1,5.2L18.1,3.6"),
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 1.5f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        )
+        .build()
+
     private fun icon(name: String, path: String, mirrored: Boolean = false) =
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f, autoMirror = mirrored)
             .addPath(
