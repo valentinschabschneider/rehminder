@@ -150,6 +150,24 @@ class ReminderEngineTest {
     }
 
     @Test
+    fun canBeDoneRightAwayWithOnlyADeadline() = runTest {
+        engine.save(bag(deadline = elevenPm + 48.hours))
+        assertEquals(1, agenda().current.size)
+        assertEquals(emptyList(), phone.shown)
+        engine.snooze("bag", 1.hours)
+        assertEquals(1, agenda().upcoming.size)
+    }
+
+    @Test
+    fun aDeadlineAloneDoesNotSkipTheStartOrThePlace() = runTest {
+        repository.addPlace(home)
+        engine.save(bag(notBefore = sevenPm, deadline = elevenPm))
+        assertEquals(1, agenda().upcoming.size)
+        engine.save(bag(place = home, deadline = elevenPm))
+        assertEquals(1, agenda().waitingForPlace.size)
+    }
+
+    @Test
     fun renamingKeepsWhatAlreadyHappened() = runTest {
         engine.save(bag(deadline = elevenPm))
         at(elevenPm)

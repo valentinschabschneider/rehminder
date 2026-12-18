@@ -121,11 +121,18 @@ data class Reminder(
     }
 
     /** True when the user can do it now, or should have done it already. */
-    fun isCurrent(now: Instant): Boolean = when {
-        isDone || isSnoozed(now) -> false
-        alerts.startedAt != null -> true
-        dueAt != null && dueAt!! <= now -> true
-        else -> startsByTime && startAt != null && startAt!! <= now
+    fun isCurrent(now: Instant, zone: TimeZone = TimeZone.currentSystemDefault()): Boolean {
+        if (isDone || isSnoozed(now)) return false
+        if (alerts.startedAt != null || dueAt?.let { it <= now } == true) return true
+        if (!startsByTime) return false
+        val start = startAt
+        return when {
+            start != null -> start <= now
+            // Only a deadline: it can be done right away. A repeating one waits for its day, or it would be back
+            // the moment it's done.
+            deadline != null -> repeat == null || beginsAt(zone)!! <= now
+            else -> false
+        }
     }
 
     fun isSnoozed(now: Instant) = alerts.snoozedUntil != null && alerts.snoozedUntil > now

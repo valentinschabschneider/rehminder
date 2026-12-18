@@ -3,6 +3,7 @@ package com.valentinschabschneider.rehminder.domain
 import com.valentinschabschneider.rehminder.data.ReminderRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
@@ -46,6 +47,12 @@ class RepeatTest {
         val next = repository.find("bins")!!
         assertEquals("2027-01-19 21:00", next.deadline.text())
         assertNull(next.completedAt, "It stays open")
+    }
+
+    @Test
+    fun withOnlyADeadlineItIsCurrentFromItsDayOn() {
+        assertFalse(bins.isCurrent(local("2027-01-11T23:59"), vienna))
+        assertTrue(bins.isCurrent(local("2027-01-12T00:00"), vienna))
     }
 
     @Test
