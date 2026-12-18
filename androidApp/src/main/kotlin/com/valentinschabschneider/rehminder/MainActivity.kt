@@ -22,6 +22,8 @@ class MainActivity : ComponentActivity() {
         setContent { App(container, permissions, googleSignIn) }
         PlaceRefreshWorker.schedule(this)
         SyncWorker.schedule(this)
+        // Sets the daily summary's alarm again, in case Android dropped it.
+        container.dailySummary.set()
     }
 
     override fun onResume() {

@@ -196,4 +196,22 @@
     <string name="tutorial_not_now">Jetzt nicht</string>
     <string name="tutorial_sign_in_title">Deine Erinnerungen sichern?</string>
     <string name="tutorial_replay">Tutorial noch einmal zeigen</string>
+
+    <!-- Tägliche Übersicht -->
+    <string name="channel_daily_summary">Tägliche Übersicht</string>
+    <plurals name="daily_summary_doable">
+        <item quantity="one">Eine Sache kannst du heute erledigen</item>
+        <item quantity="other">%1$d Sachen kannst du heute erledigen</item>
+    </plurals>
+    <plurals name="daily_summary_only_places">
+        <item quantity="one">Eine Sache wartet auf den richtigen Ort</item>
+        <item quantity="other">%1$d Sachen warten auf den richtigen Ort</item>
+    </plurals>
+    <plurals name="daily_summary_more_at_place">
+        <item quantity="one">Dazu eine am richtigen Ort</item>
+        <item quantity="other">Dazu %1$d am richtigen Ort</item>
+    </plurals>
+    <string name="daily_summary_setting">Tägliche Übersicht</string>
+    <string name="daily_summary_explained">Eine leise Benachrichtigung am Tag mit dem, was du erledigen kannst. Wenn alles erledigt ist, kommt nichts.</string>
+    <string name="daily_summary_at">Jeden Tag um %1$s</string>
 </resources>

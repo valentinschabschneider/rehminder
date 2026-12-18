@@ -3,6 +3,7 @@ package com.valentinschabschneider.rehminder
 import com.valentinschabschneider.rehminder.domain.GeoPoint
 import com.valentinschabschneider.rehminder.domain.Place
 import kotlin.time.Instant
+import kotlinx.datetime.LocalTime
 
 /** Small things every platform does in its own way. */
 interface Device {
@@ -43,4 +44,14 @@ interface DevicePermissions {
 interface Preferences {
     /** False until the user finished or skipped the tutorial on first launch. */
     var tutorialDone: Boolean
+
+    /** The optional daily notification with what can be done today. Off until the user turns it on. */
+    var dailySummaryEnabled: Boolean
+
+    var dailySummaryTime: LocalTime
+}
+
+/** Wakes the phone for the daily summary. Null turns it off. */
+fun interface DailySummaryAlarm {
+    fun schedule(at: LocalTime?)
 }

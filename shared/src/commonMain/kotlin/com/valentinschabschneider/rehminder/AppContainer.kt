@@ -36,6 +36,7 @@ class AppContainer(
     val placeSearch: PlaceSearch,
     travelTimes: TravelTimes,
     val preferences: Preferences,
+    dailySummaryAlarm: DailySummaryAlarm,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -55,6 +56,7 @@ class AppContainer(
     val tripPlanner = TripPlanner(travelTimes) { device.currentLocation() ?: device.roughLocation() }
     val engine = ReminderEngine(repository, alerts, trips = tripPlanner)
     val placeRefresher = PlaceRefresher(repository, placeSearch, engine)
+    val dailySummary = DailySummarySettings(preferences, dailySummaryAlarm)
     val account = Account(
         supabase,
         Syncer(database.syncDao(), SupabaseRemote(supabase)),

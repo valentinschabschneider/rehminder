@@ -196,4 +196,22 @@
     <string name="tutorial_not_now">Not now</string>
     <string name="tutorial_sign_in_title">Keep your reminders safe?</string>
     <string name="tutorial_replay">Show the tutorial again</string>
+
+    <!-- Daily summary -->
+    <string name="channel_daily_summary">Daily summary</string>
+    <plurals name="daily_summary_doable">
+        <item quantity="one">One thing you can do today</item>
+        <item quantity="other">%1$d things you can do today</item>
+    </plurals>
+    <plurals name="daily_summary_only_places">
+        <item quantity="one">One thing is waiting for the right place</item>
+        <item quantity="other">%1$d things are waiting for the right place</item>
+    </plurals>
+    <plurals name="daily_summary_more_at_place">
+        <item quantity="one">Plus one at the right place</item>
+        <item quantity="other">Plus %1$d at the right place</item>
+    </plurals>
+    <string name="daily_summary_setting">Daily summary</string>
+    <string name="daily_summary_explained">One quiet notification a day with what you can do. Nothing comes when everything is done.</string>
+    <string name="daily_summary_at">Every day at %1$s</string>
 </resources>

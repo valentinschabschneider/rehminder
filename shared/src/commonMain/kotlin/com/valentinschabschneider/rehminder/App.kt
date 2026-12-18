@@ -104,6 +104,8 @@ fun App(container: AppContainer, permissions: DevicePermissions, googleSignIn: G
                         AccountSheet(
                             viewModel { AccountViewModel(container.account) },
                             googleSignIn,
+                            container.dailySummary,
+                            permissions,
                             onClose = { showAccount = false },
                             onShowTutorial = {
                                 showAccount = false

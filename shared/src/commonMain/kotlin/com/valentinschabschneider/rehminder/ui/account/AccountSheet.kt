@@ -30,6 +30,8 @@ import com.valentinschabschneider.rehminder.account.Account
 import com.valentinschabschneider.rehminder.account.AccountState
 import com.valentinschabschneider.rehminder.account.GoogleSignIn
 import com.valentinschabschneider.rehminder.account.SyncStatus
+import com.valentinschabschneider.rehminder.DailySummarySettings
+import com.valentinschabschneider.rehminder.DevicePermissions
 import com.valentinschabschneider.rehminder.ui.LocalDevice
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -108,7 +110,14 @@ class AccountViewModel(private val account: Account) : ViewModel() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AccountSheet(viewModel: AccountViewModel, google: GoogleSignIn, onClose: () -> Unit, onShowTutorial: () -> Unit) {
+fun AccountSheet(
+    viewModel: AccountViewModel,
+    google: GoogleSignIn,
+    dailySummary: DailySummarySettings,
+    permissions: DevicePermissions,
+    onClose: () -> Unit,
+    onShowTutorial: () -> Unit,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val sync by viewModel.sync.collectAsStateWithLifecycle()
     val ui by viewModel.ui.collectAsStateWithLifecycle()
@@ -123,6 +132,7 @@ fun AccountSheet(viewModel: AccountViewModel, google: GoogleSignIn, onClose: () 
                 is AccountState.SignedIn -> SignedIn(account, sync, unsynced, ui, viewModel)
                 else -> SignedOut(ui) { viewModel.signIn(google) }
             }
+            DailySummarySetting(dailySummary, permissions)
             TextButton(onClick = onShowTutorial, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(Res.string.tutorial_replay))
             }

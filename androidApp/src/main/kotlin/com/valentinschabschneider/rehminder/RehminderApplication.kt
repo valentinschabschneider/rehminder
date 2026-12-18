@@ -3,6 +3,7 @@ package com.valentinschabschneider.rehminder
 import android.app.Application
 import com.valentinschabschneider.rehminder.account.SyncWorker
 import com.valentinschabschneider.rehminder.alerts.AndroidAlerts
+import com.valentinschabschneider.rehminder.alerts.AndroidDailySummary
 import com.valentinschabschneider.rehminder.alerts.ContainerOwner
 import com.valentinschabschneider.rehminder.places.AndroidPlaceSearch
 import com.valentinschabschneider.rehminder.travel.androidRoutes
@@ -18,6 +19,7 @@ class RehminderApplication : Application(), ContainerOwner {
             // The same Google Cloud key as the place search.
             androidRoutes(this, BuildConfig.PLACES_API_KEY),
             AndroidPreferences(this),
+            AndroidDailySummary(this),
         )
             .apply { account.scheduler = SyncWorker.Scheduler(this@RehminderApplication) }
     }
