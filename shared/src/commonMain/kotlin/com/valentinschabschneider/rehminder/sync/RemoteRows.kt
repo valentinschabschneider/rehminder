@@ -2,8 +2,13 @@ package com.valentinschabschneider.rehminder.sync
 
 import com.valentinschabschneider.rehminder.data.PlaceEntity
 import com.valentinschabschneider.rehminder.data.ReminderEntity
+import com.valentinschabschneider.rehminder.data.toDomain
+import com.valentinschabschneider.rehminder.data.withTimesOf
+import com.valentinschabschneider.rehminder.domain.Repeat
+import com.valentinschabschneider.rehminder.domain.catchUp
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -77,13 +82,13 @@ internal fun RemotePlace.toEntity() = PlaceEntity(
     longitude = longitude,
     radiusM = radiusM,
     createdAt = createdAt,
-    updatedAt = updatedAt,
+    updatedAt = updatedAt.inMillis(),
     deletedAt = deletedAt,
     needsSync = false,
     googlePlaceId = googlePlaceId,
     address = address,
     isSaved = isSaved,
-    locationFetchedAt = locationFetchedAt,
+    locationFetchedAt = locationFetchedAt?.inMillis(),
 )
 
 internal fun ReminderEntity.toRemote() = RemoteReminder(
@@ -111,8 +116,36 @@ internal fun ReminderEntity.toRemote() = RemoteReminder(
     timeZone = timeZone,
 )
 
-/** What this phone has already alerted about stays as it is: other phones don't share it. */
-internal fun RemoteReminder.toEntity(local: ReminderEntity?) = ReminderEntity(
+/**
+ * The row as this phone stores it. What this phone has already alerted about only stays while the schedule does:
+ * other phones don't share it, and a new time has to alert again.
+ */
+internal fun RemoteReminder.toEntity(local: ReminderEntity?, now: Instant, zone: TimeZone): ReminderEntity {
+    // Phones move a missed repeat on without syncing that, so the server can still have an older time than this phone.
+    val incoming = toNewEntity().caughtUp(now, zone)
+    val current = local?.caughtUp(now, zone) ?: return incoming
+    val linked = incoming.copy(
+        calendarEventId = current.calendarEventId,
+        calendarOriginalBegin = current.calendarOriginalBegin,
+        calendarSeenBegin = current.calendarSeenBegin,
+    )
+    if (!linked.hasScheduleOf(current)) {
+        // As when "done" is taken back on this phone: a deadline that has already passed doesn't ring on the spot.
+        val reopened = current.completedAt != null && linked.completedAt == null
+        return if (reopened && linked.deadline != null && linked.deadline <= now) linked.copy(deadlineAlertedAt = now) else linked
+    }
+    return linked.copy(
+        startedAt = current.startedAt,
+        deadlineAlertedAt = current.deadlineAlertedAt,
+        snoozedUntil = current.snoozedUntil,
+        leaveAt = current.leaveAt,
+        tripCheckedAt = current.tripCheckedAt,
+        shownAt = current.shownAt,
+        warnedAt = current.warnedAt,
+    )
+}
+
+private fun RemoteReminder.toNewEntity() = ReminderEntity(
     id = id,
     title = title,
     notes = notes,
@@ -123,29 +156,38 @@ internal fun RemoteReminder.toEntity(local: ReminderEntity?) = ReminderEntity(
     deadlineAction = deadlineAction,
     completedAt = completedAt,
     createdAt = createdAt,
-    updatedAt = updatedAt,
+    updatedAt = updatedAt.inMillis(),
     deletedAt = deletedAt,
     needsSync = false,
-    startedAt = local?.startedAt,
-    deadlineAlertedAt = local?.deadlineAlertedAt,
-    snoozedUntil = local?.snoozedUntil,
     arriveBy = arriveBy,
     travelMode = travelMode,
     travelBufferMin = travelBufferMin,
     storeKind = storeKind,
     storeQuery = storeQuery,
-    // A changed trip is planned again, from scratch.
-    leaveAt = local?.leaveAt.takeIf { local?.arriveBy == arriveBy && local?.travelMode == travelMode },
-    tripCheckedAt = local?.tripCheckedAt
-        .takeIf { local?.arriveBy == arriveBy && local?.travelMode == travelMode },
-    calendarEventId = local?.calendarEventId,
-    calendarOriginalBegin = local?.calendarOriginalBegin,
-    calendarSeenBegin = local?.calendarSeenBegin,
     nag = nag,
     repeats = repeats,
     occasionName = occasionName,
     occasionDate = occasionDate,
     timeZone = timeZone,
-    shownAt = local?.shownAt,
-    warnedAt = local?.warnedAt,
 )
+
+private fun ReminderEntity.caughtUp(now: Instant, zone: TimeZone): ReminderEntity =
+    if (deletedAt != null) this else toDomain(place = null).catchUp(now, zone)?.let(::withTimesOf) ?: this
+
+/** False when this has to alert again even if [before] already did. */
+private fun ReminderEntity.hasScheduleOf(before: ReminderEntity) =
+    notBefore == before.notBefore && deadline == before.deadline &&
+        placeId == before.placeId && placeTrigger == before.placeTrigger &&
+        arriveBy == before.arriveBy && travelMode == before.travelMode && travelBufferMin == before.travelBufferMin &&
+        storeKind == before.storeKind && storeQuery == before.storeQuery &&
+        // The remembered day of the month is filled in later and changes no time.
+        Repeat.parse(repeats)?.copy(dayOfMonth = null) == Repeat.parse(before.repeats)?.copy(dayOfMonth = null) &&
+        (completedAt != null || before.completedAt == null)
+
+/** True when a notification for [before] no longer fits. Whatever was shown has left one of these marks. */
+internal fun ReminderEntity.outdatesAlertsOf(before: ReminderEntity) =
+    startedAt != before.startedAt || deadlineAlertedAt != before.deadlineAlertedAt ||
+        shownAt != before.shownAt || warnedAt != before.warnedAt
+
+/** As exact as the phone's database. The server is more exact when it corrects a phone's wrong clock. */
+internal fun Instant.inMillis() = Instant.fromEpochMilliseconds(toEpochMilliseconds())

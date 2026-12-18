@@ -167,6 +167,10 @@
     <string name="account_sign_out_explained">Deine Erinnerungen bleiben in deinem Konto und werden von diesem Handy entfernt. Wenn du dich wieder anmeldest, sind sie wieder da.</string>
     <string name="account_sign_out_unsynced">Einige Änderungen konnten noch nicht hochgeladen werden. Wenn du dich jetzt abmeldest, gehen sie verloren.</string>
     <string name="account_sign_out_anyway">Trotzdem abmelden</string>
+    <string name="account_delete">Konto löschen</string>
+    <string name="account_delete_question">Konto löschen?</string>
+    <string name="account_delete_explained">Dein Konto und alle darin gespeicherten Erinnerungen werden gelöscht. Das lässt sich nicht rückgängig machen. Die Erinnerungen auf diesem Handy bleiben.</string>
+    <string name="account_delete_failed">Dein Konto konnte nicht gelöscht werden. Prüfe deine Verbindung und versuch es noch einmal.</string>
 
     <!-- Erinnerung sagen oder schreiben -->
     <string name="understand_hint">Sag oder schreib es</string>

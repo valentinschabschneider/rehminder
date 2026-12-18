@@ -10,6 +10,7 @@ import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
+import androidx.room3.Transaction
 import androidx.room3.Upsert
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlin.time.Instant
@@ -98,11 +99,56 @@ interface ReminderDao {
     @Upsert
     suspend fun save(reminder: ReminderEntity)
 
+    /** Reads and saves in one step, so that a download in between isn't lost. */
+    @Transaction
+    suspend fun change(id: String, transform: (ReminderEntity) -> ReminderEntity) {
+        find(id)?.let { save(transform(it)) }
+    }
+
     @Query("UPDATE reminders SET completed_at = :completedAt, updated_at = :now, needs_sync = 1 WHERE id = :id")
     suspend fun setCompleted(id: String, completedAt: Instant?, now: Instant)
 
-    @Query("UPDATE reminders SET deleted_at = :now, updated_at = :now, needs_sync = 1 WHERE id = :id")
-    suspend fun delete(id: String, now: Instant)
+    /** With an account, a mark without the content stays, so that the other phones learn about the deletion. */
+    @Transaction
+    suspend fun delete(id: String, now: Instant) {
+        markDeleted(id, now)
+        removeDeletedWithoutAccount()
+    }
+
+    // The place, the store and the times stay, because the server checks them together.
+    @Query(
+        """
+        UPDATE reminders
+        SET title = '-', notes = '', occasion_name = NULL, occasion_date = NULL,
+            deleted_at = :now, updated_at = :now, needs_sync = 1
+        WHERE id = :id
+        """,
+    )
+    suspend fun markDeleted(id: String, now: Instant)
+
+    /** Without an account there is nobody to tell, so what is marked as deleted goes for good. */
+    @Transaction
+    suspend fun removeDeletedWithoutAccount() {
+        if (hasAccount()) return
+        removeDeletedReminders()
+        removeDeletedPlaces()
+    }
+
+    /** True from the first sync until the sign-out. */
+    @Query("SELECT EXISTS (SELECT 1 FROM sync_state)")
+    suspend fun hasAccount(): Boolean
+
+    @Query("DELETE FROM reminders WHERE deleted_at IS NOT NULL")
+    suspend fun removeDeletedReminders()
+
+    /** A deleted place that a reminder still refers to has no content any more. It goes with the reminder. */
+    @Query(
+        """
+        DELETE FROM places WHERE deleted_at IS NOT NULL
+        AND id NOT IN (SELECT place_id FROM reminders WHERE place_id IS NOT NULL)
+        """,
+    )
+    suspend fun removeDeletedPlaces()
 
     @Query(
         """
@@ -126,18 +172,40 @@ interface ReminderDao {
     @Insert
     suspend fun insertPlace(place: PlaceEntity)
 
-    @Query("UPDATE places SET deleted_at = :now, updated_at = :now, needs_sync = 1 WHERE id = :id")
-    suspend fun deletePlace(id: String, now: Instant)
+    /** Like [delete]. */
+    @Transaction
+    suspend fun deletePlace(id: String, now: Instant) {
+        markPlaceDeleted(id, now)
+        removeDeletedWithoutAccount()
+    }
 
-    /** A one-time place goes away when its reminder is deleted or uses another place. */
     @Query(
         """
-        UPDATE places SET deleted_at = :now, updated_at = :now, needs_sync = 1
+        UPDATE places
+        SET name = '-', latitude = 0, longitude = 0, google_place_id = NULL, address = NULL, location_fetched_at = NULL,
+            deleted_at = :now, updated_at = :now, needs_sync = 1
+        WHERE id = :id
+        """,
+    )
+    suspend fun markPlaceDeleted(id: String, now: Instant)
+
+    /** A one-time place goes away when its reminder is deleted or uses another place. */
+    @Transaction
+    suspend fun deleteUnusedOneTimePlaces(now: Instant) {
+        markUnusedOneTimePlacesDeleted(now)
+        removeDeletedWithoutAccount()
+    }
+
+    @Query(
+        """
+        UPDATE places
+        SET name = '-', latitude = 0, longitude = 0, google_place_id = NULL, address = NULL, location_fetched_at = NULL,
+            deleted_at = :now, updated_at = :now, needs_sync = 1
         WHERE is_saved = 0 AND deleted_at IS NULL
         AND id NOT IN (SELECT place_id FROM reminders WHERE deleted_at IS NULL AND place_id IS NOT NULL)
         """,
     )
-    suspend fun deleteUnusedOneTimePlaces(now: Instant)
+    suspend fun markUnusedOneTimePlacesDeleted(now: Instant)
 
     // Not a change by the user, so updated_at stays and a rename on another phone still wins.
     @Query(
@@ -145,7 +213,7 @@ interface ReminderDao {
         UPDATE places
         SET latitude = :latitude, longitude = :longitude, address = :address, location_fetched_at = :fetchedAt,
             needs_sync = 1
-        WHERE id = :id
+        WHERE id = :id AND deleted_at IS NULL
         """,
     )
     suspend fun setLocation(id: String, latitude: Double, longitude: Double, address: String?, fetchedAt: Instant)

@@ -29,17 +29,23 @@ class SupabaseRemote(private val supabase: SupabaseClient) : SyncRemote {
             limit(limit.toLong())
         }.decodeList()
 
-    /** A row the server refuses, such as one that breaks a rule of the table. A missing sign-in is no such case. */
+    /**
+     * Only what is wrong with the rows themselves, such as one that breaks a rule of the table. A missing sign-in, too
+     * many requests or a broken server concern the whole sync.
+     */
     private suspend fun refusable(block: suspend () -> Unit) {
         try {
             block()
         } catch (e: RestException) {
-            if (e.statusCode in 400..499 && e.statusCode != 401) throw RejectedByServer(e) else throw e
+            if (e.statusCode in REFUSED) throw RejectedByServer(e) else throw e
         }
     }
 
     private companion object {
         const val PLACES = "places"
         const val REMINDERS = "reminders"
+
+        /** Bad Request, Forbidden, Conflict and Unprocessable Content. */
+        val REFUSED = setOf(400, 403, 409, 422)
     }
 }

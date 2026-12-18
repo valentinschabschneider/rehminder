@@ -21,6 +21,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -46,6 +47,10 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import rehminder.shared.generated.resources.Res
 import rehminder.shared.generated.resources.tutorial_replay
+import rehminder.shared.generated.resources.account_delete
+import rehminder.shared.generated.resources.account_delete_explained
+import rehminder.shared.generated.resources.account_delete_failed
+import rehminder.shared.generated.resources.account_delete_question
 import rehminder.shared.generated.resources.account_intro
 import rehminder.shared.generated.resources.account_sign_in
 import rehminder.shared.generated.resources.account_sign_in_failed
@@ -65,9 +70,14 @@ import rehminder.shared.generated.resources.account_title
 import rehminder.shared.generated.resources.cancel
 
 class AccountViewModel(private val account: Account) : ViewModel() {
-    enum class Dialog { ConfirmSignOut, Unsynced }
+    enum class Dialog { ConfirmSignOut, Unsynced, ConfirmDelete }
 
-    data class Ui(val busy: Boolean = false, val signInFailed: Boolean = false, val dialog: Dialog? = null)
+    data class Ui(
+        val busy: Boolean = false,
+        val signInFailed: Boolean = false,
+        val deleteFailed: Boolean = false,
+        val dialog: Dialog? = null,
+    )
 
     val state: StateFlow<AccountState> = account.state
     val sync: StateFlow<SyncStatus> = account.syncStatus
@@ -97,6 +107,13 @@ class AccountViewModel(private val account: Account) : ViewModel() {
     fun signOut(discardUnsynced: Boolean) = work {
         _ui.update { it.copy(dialog = null) }
         if (!account.signOut(discardUnsynced)) _ui.update { it.copy(dialog = Dialog.Unsynced) }
+    }
+
+    fun askDelete() = _ui.update { it.copy(dialog = Dialog.ConfirmDelete, deleteFailed = false) }
+
+    fun deleteAccount() = work {
+        _ui.update { it.copy(dialog = null) }
+        if (!account.deleteAccount()) _ui.update { it.copy(deleteFailed = true) }
     }
 
     private fun work(block: suspend () -> Unit) {
@@ -148,17 +165,27 @@ fun AccountSheet(
     }
 
     when (ui.dialog) {
-        AccountViewModel.Dialog.ConfirmSignOut -> SignOutDialog(
+        AccountViewModel.Dialog.ConfirmSignOut -> ConfirmDialog(
+            question = stringResource(Res.string.account_sign_out_question),
             text = stringResource(Res.string.account_sign_out_explained),
             confirm = stringResource(Res.string.account_sign_out),
             onConfirm = { viewModel.signOut(discardUnsynced = false) },
             onDismiss = viewModel::closeDialog,
         )
-        AccountViewModel.Dialog.Unsynced -> SignOutDialog(
+        AccountViewModel.Dialog.Unsynced -> ConfirmDialog(
+            question = stringResource(Res.string.account_sign_out_question),
             text = stringResource(Res.string.account_sign_out_unsynced),
             confirm = stringResource(Res.string.account_sign_out_anyway),
             onConfirm = { viewModel.signOut(discardUnsynced = true) },
             onDismiss = viewModel::closeDialog,
+        )
+        AccountViewModel.Dialog.ConfirmDelete -> ConfirmDialog(
+            question = stringResource(Res.string.account_delete_question),
+            text = stringResource(Res.string.account_delete_explained),
+            confirm = stringResource(Res.string.account_delete),
+            onConfirm = viewModel::deleteAccount,
+            onDismiss = viewModel::closeDialog,
+            confirmColor = MaterialTheme.colorScheme.error,
         )
         null -> Unit
     }
@@ -233,13 +260,30 @@ private fun SignedIn(
         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
         shape = RoundedCornerShape(20.dp),
     ) { Text(stringResource(Res.string.account_sign_out), style = MaterialTheme.typography.titleMedium) }
+    if (ui.deleteFailed) {
+        Text(stringResource(Res.string.account_delete_failed), color = MaterialTheme.colorScheme.error)
+    }
+    TextButton(onClick = viewModel::askDelete, enabled = !ui.busy, modifier = Modifier.fillMaxWidth()) {
+        Text(
+            stringResource(Res.string.account_delete),
+            // Disabled, the button's own color shows that.
+            color = if (ui.busy) Color.Unspecified else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 @Composable
-private fun SignOutDialog(text: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit) = AlertDialog(
+private fun ConfirmDialog(
+    question: String,
+    text: String,
+    confirm: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    confirmColor: Color = Color.Unspecified,
+) = AlertDialog(
     onDismissRequest = onDismiss,
-    title = { Text(stringResource(Res.string.account_sign_out_question)) },
+    title = { Text(question) },
     text = { Text(text) },
-    confirmButton = { TextButton(onClick = onConfirm) { Text(confirm) } },
+    confirmButton = { TextButton(onClick = onConfirm) { Text(confirm, color = confirmColor) } },
     dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
 )

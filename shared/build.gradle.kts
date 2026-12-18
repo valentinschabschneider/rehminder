@@ -25,7 +25,8 @@ kotlin {
         compilerOptions { jvmTarget = JvmTarget.JVM_17 }
         // Packages the translation files into the Android app.
         androidResources { enable = true }
-        withHostTest {}
+        // Room only passes the Android context on, so an empty one is enough for tests with the real database.
+        withHostTest { isReturnDefaultValues = true }
     }
 
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
@@ -73,7 +74,16 @@ kotlin {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
         }
+        getByName("androidHostTest").dependencies {
+            implementation(libs.sqlite.bundled.jvm)
+            implementation(libs.ktor.client.mock)
+        }
     }
+}
+
+// The tests run on the computer, which can't load the SQLite library that is built for Android.
+configurations.named { it == "androidHostTestRuntimeClasspath" }.configureEach {
+    exclude(group = "androidx.sqlite", module = "sqlite-bundled-android")
 }
 
 dependencies {

@@ -61,10 +61,7 @@ class ReminderRepository(
      * Stores times that this phone worked out on its own, such as the next time of a missed repeat. Not a change by
      * the user, so it isn't synced: every phone works it out itself, and it must not win over a real edit.
      */
-    suspend fun moveOn(reminder: Reminder) {
-        val stored = dao.find(reminder.id) ?: return
-        dao.save(reminder.toEntity(stored.createdAt, stored.updatedAt).copy(needsSync = stored.needsSync))
-    }
+    suspend fun moveOn(reminder: Reminder) = dao.change(reminder.id) { it.withTimesOf(reminder) }
 
     suspend fun setDone(id: String, done: Boolean) {
         val now = now()
@@ -91,7 +88,11 @@ class ReminderRepository(
 
     suspend fun deletePlace(id: String) = dao.deletePlace(id, now())
 
-    suspend fun placesToRefresh(now: Instant): List<Place> = allPlaces.first().filter { it.needsRefresh(now) }
+    /** Only places that can still matter, because every refresh costs money. */
+    suspend fun placesToRefresh(now: Instant): List<Place> {
+        val used = open().mapNotNull { it.place?.id }.toSet()
+        return allPlaces.first().filter { (it.isSaved || it.id in used) && it.needsRefresh(now) }
+    }
 
     suspend fun setLocation(id: String, found: FoundPlace, fetchedAt: Instant) = dao.setLocation(
         id,
@@ -155,6 +156,23 @@ internal fun ReminderEntity.toDomain(place: Place?) = Reminder(
     repeat = Repeat.parse(repeats),
     occasion = occasion(),
     timeZone = timeZone,
+)
+
+/** The same row, with the times that a repeating reminder has moved on to and what was alerted for them. */
+internal fun ReminderEntity.withTimesOf(moved: Reminder) = copy(
+    notBefore = moved.notBefore,
+    deadline = moved.deadline,
+    arriveBy = moved.trip?.arriveBy ?: arriveBy,
+    repeats = moved.repeat?.storedName ?: repeats,
+    occasionDate = moved.occasion?.date ?: occasionDate,
+    timeZone = moved.timeZone,
+    startedAt = moved.alerts.startedAt,
+    deadlineAlertedAt = moved.alerts.deadlineAlertedAt,
+    snoozedUntil = moved.alerts.snoozedUntil,
+    leaveAt = moved.alerts.leaveAt,
+    tripCheckedAt = moved.alerts.tripCheckedAt,
+    shownAt = moved.alerts.shownAt,
+    warnedAt = moved.alerts.warnedAt,
 )
 
 private fun ReminderEntity.occasion(): Occasion? =

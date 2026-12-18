@@ -167,6 +167,10 @@
     <string name="account_sign_out_explained">Your reminders stay in your account and are removed from this phone. They come back when you sign in again.</string>
     <string name="account_sign_out_unsynced">Some changes couldn't be uploaded yet. If you sign out now, they're lost.</string>
     <string name="account_sign_out_anyway">Sign out anyway</string>
+    <string name="account_delete">Delete account</string>
+    <string name="account_delete_question">Delete your account?</string>
+    <string name="account_delete_explained">Your account and all reminders stored in it are deleted. This can't be undone. The reminders on this phone stay.</string>
+    <string name="account_delete_failed">Your account couldn't be deleted. Check your connection and try again.</string>
 
     <!-- Say or type a reminder -->
     <string name="understand_hint">Say or type it</string>

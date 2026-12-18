@@ -4,23 +4,24 @@ import com.valentinschabschneider.rehminder.data.SyncDao
 import com.valentinschabschneider.rehminder.domain.AlertPlatform
 import com.valentinschabschneider.rehminder.domain.ReminderEngine
 import com.valentinschabschneider.rehminder.sync.Syncer
+import com.valentinschabschneider.rehminder.sync.syncOnChange
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.providers.builtin.IDToken
 import io.github.jan.supabase.auth.status.SessionStatus
+import io.github.jan.supabase.postgrest.postgrest
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
@@ -64,7 +66,6 @@ sealed interface SyncStatus {
  * The optional sign-in. Without it, everything stays on the phone. With it, changes sync shortly after
  * they are made, when the app opens and in the background.
  */
-@OptIn(ExperimentalCoroutinesApi::class)
 class Account(
     private val supabase: SupabaseClient,
     private val syncer: Syncer,
@@ -100,22 +101,18 @@ class Account(
     val syncStatus: StateFlow<SyncStatus> = _syncStatus.asStateFlow()
 
     /** True while changes on this phone are waiting for their upload. */
-    val hasUnsyncedChanges: StateFlow<Boolean> = dao.observeChangesToUpload().map { it > 0 }
+    val hasUnsyncedChanges: StateFlow<Boolean> = dao.observeChangesToUpload().map { it.isNotEmpty() }
         .distinctUntilChanged().stateIn(scope, SharingStarted.Eagerly, false)
 
     private val syncMutex = Mutex()
 
     init {
-        // Every change on the phone leads to an upload a few seconds later, so quick edits go together.
+        // Every change on the phone leads to an upload a few seconds later.
         scope.launch {
-            combine(state, dao.observeChangesToUpload()) { account, changes -> account is AccountState.SignedIn && changes > 0 }
-                .distinctUntilChanged()
-                .collectLatest { pending ->
-                    if (pending) {
-                        delay(3.seconds)
-                        sync()
-                    }
-                }
+            val waiting = combine(state, dao.observeChangesToUpload()) { account, changes ->
+                if (account is AccountState.SignedIn) changes.toSet() else emptySet()
+            }
+            syncOnChange(waiting.distinctUntilChanged()) { sync() }
         }
     }
 
@@ -144,25 +141,33 @@ class Account(
     }
 
     /** True when it worked. Without network, the sync is tried again once the phone is online. */
-    suspend fun sync(): Boolean = syncMutex.withLock {
-        // Not from [state], which may not have caught up with a sign-in that just happened.
-        val userId = supabase.auth.currentUserOrNull()?.id ?: return@withLock false
-        val last = lastSyncedAt()
-        _syncStatus.value = SyncStatus.Syncing(last)
-        try {
-            val result = syncer.sync(userId)
-            result.closedReminderIds.forEach(alerts::hide)
-            if (result.downloaded > 0) engine.refresh()
-            _syncStatus.value = SyncStatus.Synced(clock.now())
-            true
-        } catch (e: CancellationException) {
-            _syncStatus.value = last?.let(SyncStatus::Synced) ?: SyncStatus.Idle
-            throw e
-        } catch (_: Exception) {
-            _syncStatus.value = SyncStatus.Failed(last)
-            scheduler?.syncWhenOnline()
-            false
+    suspend fun sync(): Boolean {
+        var refresh: Job? = null
+        val worked = syncMutex.withLock {
+            // Not from [state], which may not have caught up with a sign-in that just happened.
+            val userId = supabase.auth.currentUserOrNull()?.id ?: return false
+            val last = lastSyncedAt()
+            _syncStatus.value = SyncStatus.Syncing(last)
+            try {
+                syncer.sync(userId) { result ->
+                    result.outdatedAlertIds.forEach(alerts::hide)
+                    // On its own, so that it still happens when the sync is cancelled, such as by closing the sheet.
+                    refresh = scope.async { engine.refresh() }
+                }
+                _syncStatus.value = SyncStatus.Synced(clock.now())
+                true
+            } catch (e: CancellationException) {
+                _syncStatus.value = last?.let(SyncStatus::Synced) ?: SyncStatus.Idle
+                throw e
+            } catch (_: Exception) {
+                _syncStatus.value = SyncStatus.Failed(last)
+                scheduler?.syncWhenOnline()
+                false
+            }
         }
+        // In the background, the phone may stop the app as soon as this returns.
+        refresh?.join()
+        return worked
     }
 
     private fun lastSyncedAt(): Instant? = when (val status = _syncStatus.value) {
@@ -174,26 +179,47 @@ class Account(
 
     /**
      * Uploads what is still waiting unless [discardUnsynced], then signs out and removes the account's
-     * reminders from the phone. False when the upload didn't work, so the user can decide.
+     * reminders from the phone. False when something is still waiting, also because the server refuses it, so the
+     * user can decide.
      */
     suspend fun signOut(discardUnsynced: Boolean = false): Boolean {
         if (!discardUnsynced && !sync()) return false
         syncMutex.withLock {
-            try {
-                supabase.auth.signOut()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                // Signing out on the server needs network. The sign-in on the phone is removed anyway.
-                supabase.auth.clearSession()
+            if (!discardUnsynced && dao.hasChangesToUpload()) return false
+            // Not halfway: without the sign-in, the account's reminders must not stay.
+            withContext(NonCancellable) {
+                try {
+                    supabase.auth.signOut()
+                } catch (_: Exception) {
+                    // Signing out on the server needs network. The sign-in on the phone is removed anyway.
+                    supabase.auth.clearSession()
+                }
+                dao.allReminderIds().forEach(alerts::hide)
+                dao.deleteEverything()
+                _syncStatus.value = SyncStatus.Idle
             }
-            dao.allReminderIds().forEach(alerts::hide)
-            dao.deleteAllReminders()
-            dao.deleteAllPlaces()
-            dao.deleteAllStates()
-            _syncStatus.value = SyncStatus.Idle
         }
         engine.refresh()
         return true
+    }
+
+    /**
+     * Deletes the account and everything the server has. The reminders on this phone stay, as if there had never been
+     * an account. False when it didn't work, and then nothing has changed.
+     */
+    suspend fun deleteAccount(): Boolean = syncMutex.withLock {
+        // Not halfway: once the account is gone, the phone has to forget it too.
+        withContext(NonCancellable) {
+            if (supabase.auth.currentUserOrNull() == null) return@withContext false
+            try {
+                supabase.postgrest.rpc("delete_account")
+            } catch (_: Exception) {
+                return@withContext false
+            }
+            supabase.auth.clearSession()
+            dao.keepWithoutAccount()
+            _syncStatus.value = SyncStatus.Idle
+            true
+        }
     }
 }
