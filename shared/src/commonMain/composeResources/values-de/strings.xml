@@ -12,6 +12,7 @@
     <string name="home_section_place">Wartet auf den richtigen Ort</string>
     <string name="home_section_anytime">Wann du willst</string>
     <string name="home_section_done">Erledigt</string>
+    <string name="home_section_done_count">Erledigt (%1$d)</string>
     <string name="mark_done">%1$s erledigt</string>
 
     <!-- Buttons -->

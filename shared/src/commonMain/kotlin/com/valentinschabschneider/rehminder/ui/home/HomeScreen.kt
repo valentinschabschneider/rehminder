@@ -1,5 +1,6 @@
 package com.valentinschabschneider.rehminder.ui.home
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -36,10 +37,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -72,6 +77,7 @@ import rehminder.shared.generated.resources.home_empty
 import rehminder.shared.generated.resources.home_quiet
 import rehminder.shared.generated.resources.home_section_anytime
 import rehminder.shared.generated.resources.home_section_done
+import rehminder.shared.generated.resources.home_section_done_count
 import rehminder.shared.generated.resources.home_section_place
 import rehminder.shared.generated.resources.home_section_upcoming
 import rehminder.shared.generated.resources.later
@@ -90,6 +96,7 @@ fun HomeScreen(
     val reminders by viewModel.reminders.collectAsStateWithLifecycle()
     val now = rememberNow()
     val agenda = reminders?.toAgenda(now)
+    var showDone by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(bottomBar = { NewReminderButton(onAdd) }) { padding ->
         if (agenda == null) return@Scaffold
@@ -117,7 +124,7 @@ fun HomeScreen(
             section(Res.string.home_section_upcoming, agenda.upcoming, now, onOpen, viewModel::setDone)
             section(Res.string.home_section_place, agenda.waitingForPlace, now, onOpen, viewModel::setDone)
             section(Res.string.home_section_anytime, agenda.anytime, now, onOpen, viewModel::setDone)
-            section(Res.string.home_section_done, agenda.done, now, onOpen, viewModel::setDone)
+            doneSection(agenda.done, showDone, { showDone = !showDone }, now, onOpen, viewModel::setDone)
         }
     }
 }
@@ -247,6 +254,48 @@ private fun LazyListScope.section(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+    items(reminders, key = { it.id }) {
+        ReminderRow(it, now, { onOpen(it.id) }, { done -> onDoneChange(it.id, done) }, Modifier.animateItem())
+    }
+}
+
+/** Done reminders stay hidden behind a "Done (n)" header until the user taps it. */
+private fun LazyListScope.doneSection(
+    reminders: List<Reminder>,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    now: Instant,
+    onOpen: (String) -> Unit,
+    onDoneChange: (String, Boolean) -> Unit,
+) {
+    if (reminders.isEmpty()) return
+    item(key = Res.string.home_section_done.key) {
+        val rotation by animateFloatAsState(if (expanded) 180f else 0f)
+        Row(
+            Modifier
+                .padding(top = 16.dp)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(onClick = onToggle)
+                .padding(vertical = 8.dp)
+                .semantics { heading() },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(Res.string.home_section_done_count, reminders.size),
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Icon(
+                AppIcons.ChevronDown,
+                contentDescription = null,
+                Modifier.size(20.dp).rotate(rotation),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+    if (!expanded) return
     items(reminders, key = { it.id }) {
         ReminderRow(it, now, { onOpen(it.id) }, { done -> onDoneChange(it.id, done) }, Modifier.animateItem())
     }
