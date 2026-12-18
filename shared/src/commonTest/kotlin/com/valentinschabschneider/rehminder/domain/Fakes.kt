@@ -60,6 +60,8 @@ internal class FakeDao : ReminderDao {
         snoozedUntil: Long?,
         leaveAt: Long?,
         tripCheckedAt: Long?,
+        shownAt: Long?,
+        warnedAt: Long?,
     ) = change(id) {
         it.copy(
             startedAt = startedAt,
@@ -67,6 +69,8 @@ internal class FakeDao : ReminderDao {
             snoozedUntil = snoozedUntil,
             leaveAt = leaveAt,
             tripCheckedAt = tripCheckedAt,
+            shownAt = shownAt,
+            warnedAt = warnedAt,
         )
     }
 

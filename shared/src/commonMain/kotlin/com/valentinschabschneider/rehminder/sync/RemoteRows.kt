@@ -47,6 +47,7 @@ data class RemoteReminder(
     @SerialName("travel_buffer_min") val travelBufferMin: Int? = null,
     @SerialName("store_kind") val storeKind: String? = null,
     @SerialName("store_query") val storeQuery: String? = null,
+    val nag: String = "gently",
 )
 
 private fun Long.toIso() = Instant.fromEpochMilliseconds(this).toString()
@@ -102,6 +103,7 @@ internal fun ReminderEntity.toRemote() = RemoteReminder(
     travelBufferMin = travelBufferMin,
     storeKind = storeKind,
     storeQuery = storeQuery,
+    nag = nag,
 )
 
 /** What this phone has already alerted about stays as it is: other phones don't share it. */
@@ -134,4 +136,7 @@ internal fun RemoteReminder.toEntity(local: ReminderEntity?) = ReminderEntity(
     calendarEventId = local?.calendarEventId,
     calendarOriginalBegin = local?.calendarOriginalBegin,
     calendarSeenBegin = local?.calendarSeenBegin,
+    nag = nag,
+    shownAt = local?.shownAt,
+    warnedAt = local?.warnedAt,
 )

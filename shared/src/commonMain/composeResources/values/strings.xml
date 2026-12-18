@@ -119,6 +119,12 @@
     <string name="channel_ringing">Ringing at the deadline</string>
     <string name="alert_start">You can do this now.</string>
     <string name="alert_deadline">This still isn't done.</string>
+    <string name="alert_nudge">Still waiting for you.</string>
+    <string name="alert_warning">Due in 1 hour.</string>
+    <string name="nag_sentence">Until then, %1$s.</string>
+    <string name="nag_off">leave me alone</string>
+    <string name="nag_gently">remind me now and then</string>
+    <string name="nag_hard">keep reminding me</string>
     <string name="ring_again">Ring again in 10 minutes</string>
 
     <!-- Account and sync -->

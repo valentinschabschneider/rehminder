@@ -8,6 +8,7 @@ import com.valentinschabschneider.rehminder.domain.AnyStore
 import com.valentinschabschneider.rehminder.domain.StoreKind
 import com.valentinschabschneider.rehminder.domain.DeadlineAction
 import com.valentinschabschneider.rehminder.domain.GeoPoint
+import com.valentinschabschneider.rehminder.domain.Nag
 import com.valentinschabschneider.rehminder.domain.Place
 import com.valentinschabschneider.rehminder.domain.PlaceTrigger
 import com.valentinschabschneider.rehminder.domain.Reminder
@@ -70,6 +71,8 @@ class ReminderRepository(
         snoozedUntil = alerts.snoozedUntil?.toEpochMilliseconds(),
         leaveAt = alerts.leaveAt?.toEpochMilliseconds(),
         tripCheckedAt = alerts.tripCheckedAt?.toEpochMilliseconds(),
+        shownAt = alerts.shownAt?.toEpochMilliseconds(),
+        warnedAt = alerts.warnedAt?.toEpochMilliseconds(),
     )
 
     suspend fun addPlace(place: Place) = dao.insertPlace(place.toEntity(now()))
@@ -130,10 +133,13 @@ internal fun ReminderEntity.toDomain(place: Place?) = Reminder(
         snoozedUntil = snoozedUntil?.let(Instant::fromEpochMilliseconds),
         leaveAt = leaveAt?.let(Instant::fromEpochMilliseconds),
         tripCheckedAt = tripCheckedAt?.let(Instant::fromEpochMilliseconds),
+        shownAt = shownAt?.let(Instant::fromEpochMilliseconds),
+        warnedAt = warnedAt?.let(Instant::fromEpochMilliseconds),
     ),
     trip = trip(),
     anyStore = anyStore(),
     linkedEvent = linkedEvent(),
+    nag = Nag.entries.find { it.storedName == nag } ?: Nag.Gently,
 )
 
 private fun ReminderEntity.anyStore(): AnyStore? {
@@ -149,6 +155,9 @@ private fun ReminderEntity.linkedEvent(): LinkedEvent? {
     val link = EventLink(calendarEventId ?: return null, Instant.fromEpochMilliseconds(calendarOriginalBegin ?: return null))
     return LinkedEvent(link, Instant.fromEpochMilliseconds(calendarSeenBegin ?: return null))
 }
+
+/** As in the Supabase check constraint. */
+internal val Nag.storedName get() = name.lowercase()
 
 private fun ReminderEntity.trip(): Trip? {
     val arriveBy = arriveBy ?: return null
@@ -192,4 +201,7 @@ internal fun Reminder.toEntity(createdAt: Long, updatedAt: Long) = ReminderEntit
     calendarEventId = linkedEvent?.link?.eventId,
     calendarOriginalBegin = linkedEvent?.link?.originalBegin?.toEpochMilliseconds(),
     calendarSeenBegin = linkedEvent?.seenBegin?.toEpochMilliseconds(),
+    nag = nag.storedName,
+    shownAt = alerts.shownAt?.toEpochMilliseconds(),
+    warnedAt = alerts.warnedAt?.toEpochMilliseconds(),
 )

@@ -16,7 +16,7 @@ internal const val DATABASE_NAME = "rehminder.db"
 
 @Database(
     entities = [PlaceEntity::class, ReminderEntity::class, SyncStateEntity::class],
-    version = 7,
+    version = 8,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -24,6 +24,7 @@ internal const val DATABASE_NAME = "rehminder.db"
         AutoMigration(from = 4, to = 5),
         AutoMigration(from = 5, to = 6),
         AutoMigration(from = 6, to = 7),
+        AutoMigration(from = 7, to = 8),
     ],
 )
 @ConstructedBy(AppDatabaseConstructor::class)
@@ -83,7 +84,7 @@ interface ReminderDao {
         """
         UPDATE reminders
         SET started_at = :startedAt, deadline_alerted_at = :deadlineAlertedAt, snoozed_until = :snoozedUntil,
-            leave_at = :leaveAt, trip_checked_at = :tripCheckedAt
+            leave_at = :leaveAt, trip_checked_at = :tripCheckedAt, shown_at = :shownAt, warned_at = :warnedAt
         WHERE id = :id
         """,
     )
@@ -94,6 +95,8 @@ interface ReminderDao {
         snoozedUntil: Long?,
         leaveAt: Long?,
         tripCheckedAt: Long?,
+        shownAt: Long?,
+        warnedAt: Long?,
     )
 
     @Insert

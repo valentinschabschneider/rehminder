@@ -119,6 +119,12 @@
     <string name="channel_ringing">Klingeln bei Fristende</string>
     <string name="alert_start">Das kannst du jetzt erledigen.</string>
     <string name="alert_deadline">Das ist noch nicht erledigt.</string>
+    <string name="alert_nudge">Das wartet noch auf dich.</string>
+    <string name="alert_warning">In 1 Stunde fällig.</string>
+    <string name="nag_sentence">Bis dahin %1$s.</string>
+    <string name="nag_off">lass mich in Ruhe</string>
+    <string name="nag_gently">erinnere mich ab und zu</string>
+    <string name="nag_hard">erinnere mich immer wieder</string>
     <string name="ring_again">In 10 Minuten wieder klingeln</string>
 
     <!-- Account and sync -->

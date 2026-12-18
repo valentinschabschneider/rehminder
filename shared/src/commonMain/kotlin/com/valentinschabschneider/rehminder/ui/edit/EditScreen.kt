@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.valentinschabschneider.rehminder.DevicePermissions
 import com.valentinschabschneider.rehminder.domain.DeadlineAction
+import com.valentinschabschneider.rehminder.domain.Nag
 import com.valentinschabschneider.rehminder.domain.PlaceTrigger
 import com.valentinschabschneider.rehminder.domain.Reminder
 import com.valentinschabschneider.rehminder.parse.PlaceRequest
@@ -79,6 +80,10 @@ import rehminder.shared.generated.resources.problem_deadline_passed
 import rehminder.shared.generated.resources.reminder_edit
 import rehminder.shared.generated.resources.reminder_new
 import rehminder.shared.generated.resources.reminder_save
+import rehminder.shared.generated.resources.nag_gently
+import rehminder.shared.generated.resources.nag_hard
+import rehminder.shared.generated.resources.nag_off
+import rehminder.shared.generated.resources.nag_sentence
 import rehminder.shared.generated.resources.sentence_add_deadline
 import rehminder.shared.generated.resources.sentence_anytime
 import rehminder.shared.generated.resources.sentence_anywhere
@@ -243,6 +248,7 @@ fun EditScreen(
                             it.copy(deadlineAction = if (ring) DeadlineAction.Notify else DeadlineAction.Ring)
                         }
                     },
+                    onToggleNag = { viewModel.change { it.copy(nag = Nag.entries[(it.nag.ordinal + 1) % Nag.entries.size]) } },
                     onChangeTrip = { change -> viewModel.change { it.copy(trip = it.trip?.let(change)) } },
                 )
                 if (tutorial) {
@@ -391,6 +397,7 @@ private fun Sentence(
     onTitleChange: (String) -> Unit,
     onOpenSheet: (Sheet) -> Unit,
     onToggleAction: () -> Unit,
+    onToggleNag: () -> Unit,
     onChangeTrip: ((Trip) -> Trip) -> Unit,
 ) {
     val style = MaterialTheme.typography.headlineMedium.copy(
@@ -436,6 +443,19 @@ private fun Sentence(
         )
     }
     Text(deadline, Modifier.padding(top = 16.dp), style = style)
+
+    if (draft.deadline != null) {
+        val nag = when (draft.nag) {
+            Nag.Off -> Res.string.nag_off
+            Nag.Gently -> Res.string.nag_gently
+            Nag.Hard -> Res.string.nag_hard
+        }
+        Text(
+            fillIn(stringResource(Res.string.nag_sentence), Blank(stringResource(nag), onToggleNag)),
+            Modifier.padding(top = 16.dp),
+            style = style,
+        )
+    }
 }
 
 @Composable

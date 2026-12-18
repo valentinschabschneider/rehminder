@@ -72,4 +72,9 @@ data class ReminderEntity(
     @ColumnInfo(name = "calendar_event_id") val calendarEventId: Long? = null,
     @ColumnInfo(name = "calendar_original_begin") val calendarOriginalBegin: Long? = null,
     @ColumnInfo(name = "calendar_seen_begin") val calendarSeenBegin: Long? = null,
+    // Reminders from before nagging existed nag gently, like new ones.
+    @ColumnInfo(defaultValue = "gently") val nag: String = "gently",
+    // Not part of the Supabase table.
+    @ColumnInfo(name = "shown_at") val shownAt: Long? = null,
+    @ColumnInfo(name = "warned_at") val warnedAt: Long? = null,
 )

@@ -8,6 +8,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.datetime.TimeZone
 
 /** How long "Later" and "Ring again" wait. */
 val SNOOZE_LATER = 1.hours
@@ -35,6 +36,8 @@ class ReminderEngine(
     private val clock: Clock = Clock.System,
     /** Works out when to leave for trips. Without it, trips use [UNKNOWN_TRAVEL_TIME]. */
     private val trips: TripPlanner? = null,
+    /** Decides what counts as night, which can change while the app runs. */
+    private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) {
     private val mutex = Mutex()
 
@@ -47,8 +50,15 @@ class ReminderEngine(
         val now = clock.now()
         // Someone who saves a reminder that starts right away doesn't need to be told about it.
         val startsNow = !reminder.hasPlace && reminder.notBefore != null && reminder.notBefore <= now
-        val alerts = if (rescheduled) AlertState(startedAt = now.takeIf { startsNow }) else previous.alerts
+        val alerts = if (rescheduled) fresh(reminder, now, startsNow) else previous.alerts
         repository.save(reminder.copy(alerts = alerts))
+    }
+
+    private fun fresh(reminder: Reminder, now: Instant, startsNow: Boolean): AlertState {
+        val alerts = AlertState(startedAt = now.takeIf { startsNow }, shownAt = now.takeIf { startsNow })
+        // A deadline that is already close was just chosen, so there's nothing to warn about.
+        val warnsNow = reminder.copy(alerts = alerts).warningAt(zone())?.let { it <= now } == true
+        return if (warnsNow) alerts.copy(warnedAt = now) else alerts
     }
 
     suspend fun setDone(id: String, done: Boolean) = change(id) {
@@ -65,7 +75,11 @@ class ReminderEngine(
 
     suspend fun snooze(id: String, duration: Duration) = change(id) {
         repository.find(id)?.let {
-            repository.setAlerts(id, it.alerts.copy(snoozedUntil = clock.now() + duration))
+            val now = clock.now()
+            // "Later" never goes past the deadline: that one still has to come.
+            val due = it.dueAt?.takeIf { due -> it.alerts.deadlineAlertedAt == null && due > now }
+            val until = (now + duration).let { later -> if (due != null) minOf(later, due) else later }
+            repository.setAlerts(id, it.alerts.copy(snoozedUntil = until))
         }
     }
 
@@ -86,11 +100,13 @@ class ReminderEngine(
     private suspend fun alertAndPlan() {
         checkTrips()
         val now = clock.now()
-        repository.open().forEach { reminder -> reminder.dueAlert(now)?.let { alert(reminder, it, now) } }
+        val zone = zone()
+        repository.open().forEach { reminder -> reminder.dueAlert(now, zone)?.let { alert(reminder, it, now) } }
 
         val open = repository.open()
-        val next = open.mapNotNull { reminder -> reminder.nextWakeUp(now)?.let { it to reminder } }.minByOrNull { it.first }
-        platform.wakeUpAt(next?.first, rings = next?.let { (time, reminder) -> reminder.dueAlert(time) } == Alert.Ring)
+        val next = open.mapNotNull { reminder -> reminder.nextWakeUp(now, zone)?.let { it to reminder } }
+            .minByOrNull { it.first }
+        platform.wakeUpAt(next?.first, rings = next?.let { (time, reminder) -> reminder.dueAlert(time, zone) } == Alert.Ring)
         platform.watchPlaces(open.filter { it.isWaitingForPlace(now) })
     }
 

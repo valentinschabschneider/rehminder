@@ -1,7 +1,15 @@
 package com.valentinschabschneider.rehminder.domain
 
 import com.valentinschabschneider.rehminder.calendar.LinkedEvent
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atDate
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
 
 const val MAX_TITLE_LENGTH = 200
 
@@ -13,7 +21,48 @@ enum class PlaceTrigger { Arrive, Leave }
 enum class DeadlineAction { Ring, Notify }
 
 /** What the phone does to get the user's attention. */
-enum class Alert { Start, Deadline, Ring }
+enum class Alert {
+    Start,
+    Deadline,
+    Ring,
+
+    /** Comes back between the start and the deadline. */
+    Nudge,
+
+    /** Shortly before the deadline, with sound. */
+    Warning,
+}
+
+/** How hard a reminder pushes between its start and its deadline. */
+enum class Nag(
+    /** The shortest time between two nudges. */
+    val minGap: Duration,
+    /** Whether nudges play a sound. The warning before the deadline always does. */
+    val loud: Boolean,
+) {
+    Off(Duration.INFINITE, loud = false),
+    Gently(4.hours, loud = false),
+    Hard(1.hours, loud = true),
+}
+
+/** How long before the deadline the warning comes. */
+val WARN_BEFORE = 1.hours
+
+/** Nobody wants to be nudged at night. A time in between moves to the morning. */
+private val QUIET_FROM = LocalTime(22, 0)
+private val QUIET_UNTIL = LocalTime(8, 0)
+
+/** [time], or the end of the night when [time] is at night. */
+internal fun afterQuietHours(time: Instant, zone: TimeZone): Instant {
+    val local = time.toLocalDateTime(zone)
+    return when {
+        local.time >= QUIET_FROM -> QUIET_UNTIL.atDate(local.date).toInstant(zone) + 1.days
+        local.time < QUIET_UNTIL -> QUIET_UNTIL.atDate(local.date).toInstant(zone)
+        else -> time
+    }
+}
+
+private fun isQuiet(time: Instant, zone: TimeZone) = afterQuietHours(time, zone) != time
 
 data class Reminder(
     val id: String,
@@ -33,6 +82,7 @@ data class Reminder(
     val anyStore: AnyStore? = null,
     /** The calendar event this came from. Only known on the phone that has the calendar, so never synced. */
     val linkedEvent: LinkedEvent? = null,
+    val nag: Nag = Nag.Gently,
 ) {
     val isDone get() = completedAt != null
 
@@ -74,8 +124,38 @@ data class Reminder(
 
     fun isSnoozed(now: Instant) = alerts.snoozedUntil != null && alerts.snoozedUntil > now
 
+    /**
+     * When to warn that the deadline is close, or null when there's no warning (any more). Not at night, and not
+     * before the reminder can start.
+     */
+    fun warningAt(zone: TimeZone): Instant? {
+        if (nag == Nag.Off || trip != null || deadline == null) return null
+        if (alerts.warnedAt != null || alerts.deadlineAlertedAt != null) return null
+        val at = deadline - WARN_BEFORE
+        if (notBefore != null && notBefore > at) return null
+        return at.takeUnless { isQuiet(it, zone) }
+    }
+
+    /**
+     * When to come back on its own after it was last shown: when half of the remaining time has passed, but
+     * not sooner than the nag allows and not at night. The warning before the deadline ends the nudges.
+     */
+    fun nudgeAt(now: Instant, zone: TimeZone): Instant? {
+        if (nag == Nag.Off || trip != null || deadline == null || isDone) return null
+        if (alerts.warnedAt != null || alerts.deadlineAlertedAt != null) return null
+        val last = alerts.shownAt ?: alerts.startedAt ?: return null
+        val planned = afterQuietHours(last + maxOf((deadline - last) / 2, nag.minGap), zone)
+        // Late, for example after the phone was off: then now, unless it's night.
+        val at = if (planned <= now) afterQuietHours(now, zone) else planned
+        // While snoozed, the end of the snooze shows it again anyway.
+        if (alerts.snoozedUntil != null && at < alerts.snoozedUntil) return null
+        return at.takeIf { it < deadline - WARN_BEFORE }
+    }
+
+    private fun isWarningDue(now: Instant, zone: TimeZone) = warningAt(zone)?.let { it <= now } == true
+
     /** The alert that has to happen now. Arriving at or leaving a place is reported separately. */
-    fun dueAlert(now: Instant): Alert? {
+    fun dueAlert(now: Instant, zone: TimeZone = TimeZone.currentSystemDefault()): Alert? {
         val atDeadline = if (trip != null || deadlineAction == DeadlineAction.Ring) Alert.Ring else Alert.Deadline
         val due = dueAt
         val start = startAt
@@ -85,20 +165,25 @@ data class Reminder(
             alerts.snoozedUntil != null -> when {
                 alerts.snoozedUntil > now -> null
                 alerts.deadlineAlertedAt != null -> atDeadline
+                isWarningDue(now, zone) -> Alert.Warning
                 else -> Alert.Start
             }
             startsByTime && start != null && start <= now && alerts.startedAt == null -> Alert.Start
+            isWarningDue(now, zone) -> Alert.Warning
+            nudgeAt(now, zone)?.let { it <= now } == true -> Alert.Nudge
             else -> null
         }
     }
 
     /** When to look at this reminder again. */
-    fun nextWakeUp(now: Instant): Instant? {
+    fun nextWakeUp(now: Instant, zone: TimeZone = TimeZone.currentSystemDefault()): Instant? {
         if (isDone) return null
         return listOfNotNull(
             dueAt.takeIf { alerts.deadlineAlertedAt == null },
             alerts.snoozedUntil,
             startAt.takeIf { alerts.startedAt == null },
+            warningAt(zone),
+            nudgeAt(now, zone),
         ).filter { it > now }.plus(listOfNotNull(nextTripCheck()?.let { maxOf(it, now) })).minOrNull()
     }
 }
@@ -112,10 +197,15 @@ data class AlertState(
     val leaveAt: Instant? = null,
     /** When this phone last tried to work out the leave time, also when that failed. */
     val tripCheckedAt: Instant? = null,
+    /** When the reminder was last shown before its deadline, also again after "Later". Nudges count from here. */
+    val shownAt: Instant? = null,
+    val warnedAt: Instant? = null,
 )
 
 fun AlertState.after(alert: Alert, now: Instant) = when (alert) {
-    Alert.Start -> copy(startedAt = startedAt ?: now, snoozedUntil = null)
+    Alert.Start -> copy(startedAt = startedAt ?: now, shownAt = now, snoozedUntil = null)
+    Alert.Nudge -> copy(shownAt = now)
+    Alert.Warning -> copy(warnedAt = now, shownAt = now, snoozedUntil = null)
     Alert.Deadline, Alert.Ring -> copy(deadlineAlertedAt = deadlineAlertedAt ?: now, snoozedUntil = null)
 }
 

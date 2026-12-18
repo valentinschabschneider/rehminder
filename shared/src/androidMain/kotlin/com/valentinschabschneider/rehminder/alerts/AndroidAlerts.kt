@@ -23,6 +23,8 @@ import org.jetbrains.compose.resources.getString
 import rehminder.shared.generated.resources.Res
 import rehminder.shared.generated.resources.alert_deadline
 import rehminder.shared.generated.resources.alert_get_ready
+import rehminder.shared.generated.resources.alert_nudge
+import rehminder.shared.generated.resources.alert_warning
 import rehminder.shared.generated.resources.alert_leave
 import rehminder.shared.generated.resources.alert_leave_ride
 import rehminder.shared.generated.resources.alert_start
@@ -52,6 +54,8 @@ class AndroidAlerts(private val context: Context) : AlertPlatform {
                 reminder.trip?.mode?.rides == true -> Res.string.alert_leave_ride
                 reminder.trip != null -> Res.string.alert_leave
                 alert == Alert.Start -> Res.string.alert_start
+                alert == Alert.Nudge -> Res.string.alert_nudge
+                alert == Alert.Warning -> Res.string.alert_warning
                 else -> Res.string.alert_deadline
             },
         )
@@ -60,7 +64,9 @@ class AndroidAlerts(private val context: Context) : AlertPlatform {
             setAlarm(AlertReceiver.silence(context, reminder.id), Clock.System.now() + RING_LIMIT)
         } else {
             val builder = builder(reminder, text, REMINDERS).addSnooze(reminder.id, AlertReceiver.LATER)
-            if (alert == Alert.Deadline) builder.addOpen(reminder.id)
+            if (alert == Alert.Deadline || alert == Alert.Warning) builder.addOpen(reminder.id)
+            // A gentle nudge only brings it back to the top. Everything else may make a sound.
+            if (alert == Alert.Nudge && !reminder.nag.loud) builder.setSilent(true)
             notify(reminder.id, builder.build())
         }
     }
