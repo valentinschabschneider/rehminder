@@ -56,6 +56,7 @@ import com.valentinschabschneider.rehminder.ui.AppIcons
 import com.valentinschabschneider.rehminder.ui.Forest
 import com.valentinschabschneider.rehminder.ui.LocalDevice
 import com.valentinschabschneider.rehminder.ui.OpenMapButton
+import com.valentinschabschneider.rehminder.ui.NotesText
 import com.valentinschabschneider.rehminder.ui.reminderSummary
 import com.valentinschabschneider.rehminder.ui.rememberNow
 import kotlin.time.Instant
@@ -202,6 +203,15 @@ private fun CurrentCard(
                     Text(summary)
                 }
             }
+            if (reminder.notes.isNotBlank()) {
+                NotesText(
+                    reminder.notes.trim(),
+                    Modifier.padding(top = 12.dp),
+                    color = Color(0xFFCFE6D8),
+                    linkColor = Color.White,
+                    maxLines = 4,
+                )
+            }
             if (reminder.place != null) {
                 OpenMapButton(reminder.place, Modifier.padding(top = 4.dp), Color.White)
             }
@@ -277,6 +287,13 @@ private fun ReminderRow(
                     summary,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (!reminder.isDone && reminder.notes.isNotBlank()) {
+                NotesText(
+                    reminder.notes.trim(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
                 )
             }
         }

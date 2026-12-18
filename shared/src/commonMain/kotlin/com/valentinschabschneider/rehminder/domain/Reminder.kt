@@ -4,6 +4,9 @@ import kotlin.time.Instant
 
 const val MAX_TITLE_LENGTH = 200
 
+/** As much as the server stores. */
+const val MAX_NOTES_LENGTH = 5000
+
 enum class PlaceTrigger { Arrive, Leave }
 
 enum class DeadlineAction { Ring, Notify }

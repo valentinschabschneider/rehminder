@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import com.valentinschabschneider.rehminder.domain.DeadlineAction
 import com.valentinschabschneider.rehminder.domain.PlaceTrigger
 import com.valentinschabschneider.rehminder.domain.Reminder
+import com.valentinschabschneider.rehminder.domain.TravelMode
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
@@ -20,6 +21,7 @@ import rehminder.shared.generated.resources.reminder_leave
 import rehminder.shared.generated.resources.reminder_notifies
 import rehminder.shared.generated.resources.reminder_rings
 import rehminder.shared.generated.resources.reminder_trip
+import rehminder.shared.generated.resources.reminder_trip_ride
 import rehminder.shared.generated.resources.reminder_was_due
 
 /** Such as "today at 7:00 pm". Leaves out "today" when [short]. */
@@ -39,6 +41,12 @@ private fun daysBetween(from: Instant, to: Instant): Int {
     return from.toLocalDateTime(zone).date.daysUntil(to.toLocalDateTime(zone).date)
 }
 
+/**
+ * By car or bike you ride rather than go: German says "losfahren" there, but "losgehen" on foot and by public
+ * transport, since you walk to the stop. Texts about leaving have a "_ride" version for these modes.
+ */
+internal val TravelMode.rides get() = this == TravelMode.Drive || this == TravelMode.Bicycle
+
 /** Says in one line what the reminder is waiting for. Empty when it has no time and no place. */
 @Composable
 internal fun reminderSummary(reminder: Reminder, now: Instant): String {
@@ -48,7 +56,8 @@ internal fun reminderSummary(reminder: Reminder, now: Instant): String {
     }
     val trip = reminder.trip
     if (trip != null && reminder.place != null) {
-        parts += stringResource(Res.string.reminder_trip, momentText(trip.leaveAt(reminder.alerts.leaveAt), now), reminder.place.name)
+        val text = if (trip.mode.rides) Res.string.reminder_trip_ride else Res.string.reminder_trip
+        parts += stringResource(text, momentText(trip.leaveAt(reminder.alerts.leaveAt), now), reminder.place.name)
         return parts.joinToString(" · ")
     }
     if (reminder.place != null && reminder.alerts.startedAt == null) {

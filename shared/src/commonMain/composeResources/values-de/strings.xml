@@ -154,11 +154,18 @@
     <string name="trip_buffer_none">genau pünktlich</string>
     <string name="trip_estimating">Fahrzeit wird berechnet…</string>
     <string name="trip_estimate">Losgehen etwa %1$s. Ich prüfe vorher noch einmal und klingle, wenn es Zeit ist.</string>
+    <string name="trip_estimate_ride">Losfahren etwa %1$s. Ich prüfe vorher noch einmal und klingle, wenn es Zeit ist.</string>
     <string name="trip_unknown">Die Fahrzeit lässt sich gerade nicht berechnen. Bis dahin klingelt das Handy eine Stunde früher.</string>
     <string name="trip_there">Du bist schon dort.</string>
     <string name="trip_needs_place">Wähl, wo du sein willst.</string>
     <string name="time_arrive_title">Bis wann dort sein?</string>
     <string name="alert_get_ready">Mach dich fertig, in 10 Minuten geht es los</string>
     <string name="alert_leave">Zeit zum Losgehen</string>
+    <string name="alert_leave_ride">Zeit zum Losfahren</string>
     <string name="reminder_trip">%1$s losgehen nach %2$s</string>
+    <string name="reminder_trip_ride">%1$s losfahren nach %2$s</string>
+
+    <!-- Notizen -->
+    <string name="notes_label">Notizen</string>
+    <string name="notes_hint">Links, Telefonnummern, alles andere</string>
 </resources>

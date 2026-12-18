@@ -4,6 +4,7 @@ import com.valentinschabschneider.rehminder.domain.DeadlineAction
 import com.valentinschabschneider.rehminder.domain.Place
 import com.valentinschabschneider.rehminder.domain.PlaceTrigger
 import com.valentinschabschneider.rehminder.domain.Reminder
+import com.valentinschabschneider.rehminder.domain.MAX_NOTES_LENGTH
 import com.valentinschabschneider.rehminder.domain.TravelMode
 import com.valentinschabschneider.rehminder.domain.Trip
 import io.github.jan.supabase.SupabaseClient
@@ -115,7 +116,7 @@ fun Reminder.understood(
     }
     val filled = copy(
         title = parsed.title?.trim()?.ifEmpty { null } ?: title,
-        notes = parsed.notes?.trim()?.ifEmpty { null } ?: notes,
+        notes = parsed.notes?.trim()?.take(MAX_NOTES_LENGTH)?.ifEmpty { null } ?: notes,
         notBefore = parsed.notBefore.toInstant() ?: notBefore,
         deadline = parsed.deadline.toInstant() ?: deadline,
         deadlineAction = when (parsed.deadlineAction) {

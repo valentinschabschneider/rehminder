@@ -154,11 +154,18 @@
     <string name="trip_buffer_none">right on time</string>
     <string name="trip_estimating">Working out the travel time…</string>
     <string name="trip_estimate">Leave around %1$s. I'll check again before then and ring when it's time.</string>
+    <string name="trip_estimate_ride">Leave around %1$s. I'll check again before then and ring when it's time.</string>
     <string name="trip_unknown">The travel time can't be worked out right now. Until it can, the phone rings an hour early.</string>
     <string name="trip_there">You're already there.</string>
     <string name="trip_needs_place">Pick where you want to be.</string>
     <string name="time_arrive_title">Be there by when?</string>
     <string name="alert_get_ready">Get ready, you leave in 10 minutes</string>
     <string name="alert_leave">Time to leave</string>
+    <string name="alert_leave_ride">Time to leave</string>
     <string name="reminder_trip">Leave %1$s for %2$s</string>
+    <string name="reminder_trip_ride">Leave %1$s for %2$s</string>
+
+    <!-- Notes -->
+    <string name="notes_label">Notes</string>
+    <string name="notes_hint">Links, phone numbers, anything else</string>
 </resources>

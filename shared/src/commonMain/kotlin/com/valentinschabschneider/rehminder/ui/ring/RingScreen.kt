@@ -34,12 +34,16 @@ import com.valentinschabschneider.rehminder.domain.Reminder
 import com.valentinschabschneider.rehminder.ui.Fawn
 import com.valentinschabschneider.rehminder.ui.FawnSpot
 import com.valentinschabschneider.rehminder.ui.LocalDevice
+import com.valentinschabschneider.rehminder.ui.NotesText
 import com.valentinschabschneider.rehminder.ui.OpenMapButton
 import com.valentinschabschneider.rehminder.ui.RehminderTheme
 import com.valentinschabschneider.rehminder.ui.rememberNow
+import com.valentinschabschneider.rehminder.ui.rides
 import org.jetbrains.compose.resources.stringResource
 import rehminder.shared.generated.resources.Res
 import rehminder.shared.generated.resources.alert_deadline
+import rehminder.shared.generated.resources.alert_leave
+import rehminder.shared.generated.resources.alert_leave_ride
 import rehminder.shared.generated.resources.done
 import rehminder.shared.generated.resources.ring_again
 
@@ -65,11 +69,25 @@ fun RingScreen(reminder: Reminder, device: Device, onDone: () -> Unit, onAgain: 
                                 fontWeight = FontWeight.Bold,
                             )
                             Text(
-                                stringResource(Res.string.alert_deadline),
+                                stringResource(
+                                    when {
+                                        reminder.trip?.mode?.rides == true -> Res.string.alert_leave_ride
+                                        reminder.trip != null -> Res.string.alert_leave
+                                        else -> Res.string.alert_deadline
+                                    },
+                                ),
                                 Modifier.padding(top = 8.dp),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = Color(0xFFF7E2D0),
                             )
+                            if (reminder.notes.isNotBlank()) {
+                                NotesText(
+                                    reminder.notes.trim(),
+                                    Modifier.padding(top = 16.dp),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    linkColor = Color.White,
+                                )
+                            }
                             if (reminder.place != null) {
                                 OpenMapButton(reminder.place, Modifier.padding(top = 12.dp), Color.White)
                             }

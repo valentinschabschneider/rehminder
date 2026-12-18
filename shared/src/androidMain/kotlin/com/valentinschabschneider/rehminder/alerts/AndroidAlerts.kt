@@ -14,6 +14,7 @@ import androidx.core.app.NotificationCompat
 import com.valentinschabschneider.rehminder.domain.Alert
 import com.valentinschabschneider.rehminder.domain.AlertPlatform
 import com.valentinschabschneider.rehminder.domain.Reminder
+import com.valentinschabschneider.rehminder.ui.rides
 import com.valentinschabschneider.rehminder.shared.R
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -23,6 +24,7 @@ import rehminder.shared.generated.resources.Res
 import rehminder.shared.generated.resources.alert_deadline
 import rehminder.shared.generated.resources.alert_get_ready
 import rehminder.shared.generated.resources.alert_leave
+import rehminder.shared.generated.resources.alert_leave_ride
 import rehminder.shared.generated.resources.alert_start
 import rehminder.shared.generated.resources.channel_reminders
 import rehminder.shared.generated.resources.channel_ringing
@@ -46,6 +48,7 @@ class AndroidAlerts(private val context: Context) : AlertPlatform {
         val text = getString(
             when {
                 reminder.trip != null && alert == Alert.Start -> Res.string.alert_get_ready
+                reminder.trip?.mode?.rides == true -> Res.string.alert_leave_ride
                 reminder.trip != null -> Res.string.alert_leave
                 alert == Alert.Start -> Res.string.alert_start
                 else -> Res.string.alert_deadline

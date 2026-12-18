@@ -8,6 +8,7 @@ import com.valentinschabschneider.rehminder.PlaceSearch
 import com.valentinschabschneider.rehminder.data.ReminderRepository
 import com.valentinschabschneider.rehminder.domain.AlertState
 import com.valentinschabschneider.rehminder.domain.GeoPoint
+import com.valentinschabschneider.rehminder.domain.MAX_NOTES_LENGTH
 import com.valentinschabschneider.rehminder.domain.MAX_PLACE_NAME_LENGTH
 import com.valentinschabschneider.rehminder.domain.Place
 import com.valentinschabschneider.rehminder.domain.PlaceTrigger
@@ -185,7 +186,7 @@ class EditViewModel(
         val reminder = draft.value ?: return
         val title = normalizeTitle(reminder.title) ?: return
         viewModelScope.launch {
-            engine.save(reminder.copy(title = title))
+            engine.save(reminder.copy(title = title, notes = reminder.notes.trim().take(MAX_NOTES_LENGTH).trim()))
             onSaved()
         }
     }

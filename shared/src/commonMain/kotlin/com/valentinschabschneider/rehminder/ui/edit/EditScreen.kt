@@ -22,6 +22,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -62,6 +63,7 @@ import com.valentinschabschneider.rehminder.parse.PlaceRequest
 import com.valentinschabschneider.rehminder.ui.AppIcons
 import com.valentinschabschneider.rehminder.ui.OpenMapButton
 import com.valentinschabschneider.rehminder.ui.momentText
+import com.valentinschabschneider.rehminder.ui.rides
 import com.valentinschabschneider.rehminder.ui.rememberNow
 import kotlin.time.Instant
 import org.jetbrains.compose.resources.stringResource
@@ -89,13 +91,17 @@ import rehminder.shared.generated.resources.sentence_ring
 import rehminder.shared.generated.resources.sentence_start
 import rehminder.shared.generated.resources.sentence_when
 import rehminder.shared.generated.resources.title_example
+import com.valentinschabschneider.rehminder.domain.MAX_NOTES_LENGTH
 import com.valentinschabschneider.rehminder.domain.TravelMode
 import com.valentinschabschneider.rehminder.domain.Trip
 import kotlin.time.Duration.Companion.minutes
 import rehminder.shared.generated.resources.trip_add
 import rehminder.shared.generated.resources.trip_buffer
 import rehminder.shared.generated.resources.trip_buffer_none
+import rehminder.shared.generated.resources.notes_hint
+import rehminder.shared.generated.resources.notes_label
 import rehminder.shared.generated.resources.trip_estimate
+import rehminder.shared.generated.resources.trip_estimate_ride
 import rehminder.shared.generated.resources.trip_estimating
 import rehminder.shared.generated.resources.trip_mode_bicycle
 import rehminder.shared.generated.resources.trip_mode_drive
@@ -185,6 +191,7 @@ fun EditScreen(viewModel: EditViewModel, permissions: DevicePermissions, onClose
                     onClick = { viewModel.setTrip(draft.trip == null) },
                     modifier = Modifier.padding(top = 8.dp),
                 ) { Text(stringResource(if (draft.trip == null) Res.string.trip_add else Res.string.trip_remove)) }
+                NotesField(draft.notes) { notes -> viewModel.change { it.copy(notes = notes) } }
             }
             Button(
                 onClick = { viewModel.save(onClose) },
@@ -387,6 +394,19 @@ private fun TitleField(title: String, style: TextStyle, focus: Boolean, onChange
 }
 
 @Composable
+private fun NotesField(notes: String, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = notes,
+        onValueChange = { onChange(it.take(MAX_NOTES_LENGTH)) },
+        modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+        label = { Text(stringResource(Res.string.notes_label)) },
+        placeholder = { Text(stringResource(Res.string.notes_hint)) },
+        minLines = 3,
+        keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences),
+    )
+}
+
+@Composable
 private fun Details(draft: Reminder, problem: DraftProblem?, estimate: TripEstimate?, now: Instant) {
     if (draft.place != null) OpenMapButton(draft.place, Modifier.padding(top = 16.dp))
     val message = when (problem) {
@@ -398,7 +418,10 @@ private fun Details(draft: Reminder, problem: DraftProblem?, estimate: TripEstim
     val estimateText = when (estimate) {
         null -> null
         TripEstimate.Busy -> stringResource(Res.string.trip_estimating)
-        is TripEstimate.LeaveAt -> stringResource(Res.string.trip_estimate, momentText(estimate.time, now))
+        is TripEstimate.LeaveAt -> stringResource(
+            if (draft.trip?.mode?.rides == true) Res.string.trip_estimate_ride else Res.string.trip_estimate,
+            momentText(estimate.time, now),
+        )
         TripEstimate.AlreadyThere -> stringResource(Res.string.trip_there)
         TripEstimate.Unknown -> stringResource(Res.string.trip_unknown)
     }
