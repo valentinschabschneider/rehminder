@@ -59,7 +59,6 @@ import com.valentinschabschneider.rehminder.domain.Reminder
 import com.valentinschabschneider.rehminder.domain.toAgenda
 import com.valentinschabschneider.rehminder.ui.AppIcons
 import com.valentinschabschneider.rehminder.ui.Forest
-import com.valentinschabschneider.rehminder.ui.LocalDevice
 import com.valentinschabschneider.rehminder.ui.OpenMapButton
 import com.valentinschabschneider.rehminder.ui.NotesText
 import com.valentinschabschneider.rehminder.ui.reminderSummary
@@ -109,7 +108,7 @@ fun HomeScreen(
                 bottom = padding.calculateBottomPadding() + 16.dp,
             ),
         ) {
-            item { Header(agenda, now, signedIn, onAccount) }
+            item { Header(agenda, signedIn, onAccount) }
             item { PermissionHint(agenda.open, permissions) }
             items(agenda.current, key = { it.id }) {
                 CurrentCard(
@@ -130,28 +129,23 @@ fun HomeScreen(
 }
 
 @Composable
-private fun Header(agenda: Agenda, now: Instant, signedIn: Boolean, onAccount: () -> Unit) {
+private fun Header(agenda: Agenda, signedIn: Boolean, onAccount: () -> Unit) {
     val count = agenda.current.size
     Column(Modifier.padding(bottom = 24.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row {
             Text(
-                LocalDevice.current.formatDate(now),
-                Modifier.weight(1f),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                if (count > 0) {
+                    pluralStringResource(Res.plurals.home_current_count, count, count)
+                } else {
+                    stringResource(Res.string.home_quiet)
+                },
+                // Lines up the first line with the taller button.
+                Modifier.weight(1f).padding(top = 4.dp).semantics { heading() },
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold,
             )
             AccountButton(signedIn, onAccount)
         }
-        Text(
-            if (count > 0) {
-                pluralStringResource(Res.plurals.home_current_count, count, count)
-            } else {
-                stringResource(Res.string.home_quiet)
-            },
-            Modifier.semantics { heading() },
-            style = MaterialTheme.typography.headlineLarge,
-            fontWeight = FontWeight.Bold,
-        )
         if (agenda.open.isEmpty()) {
             Text(
                 stringResource(Res.string.home_empty),
