@@ -2,7 +2,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(26);
+select plan(31);
 
 select ok(
   (select bool_and(relrowsecurity) from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r', 'p')),
@@ -92,6 +92,26 @@ select throws_ok(
 select throws_ok(
   $$insert into reminders (id, title, store_kind, store_query) values (gen_random_uuid(), 'x', 'chain', 'BILLA')$$,
   '23514', null, 'a store rule needs a trigger'
+);
+
+-- Nagging, repeats and dates
+select is((select nag from reminders where title = 'Buy milk'), 'gently', 'reminders nag gently unless set otherwise');
+select lives_ok(
+  $$insert into reminders (id, title, deadline, nag, repeats, occasion_name, occasion_date)
+    values (gen_random_uuid(), 'Buy a present', now() + interval '1 day', 'hard', 'yearly', 'Mum', current_date + 2)$$,
+  'a reminder can repeat and get ready for a date'
+);
+select throws_ok(
+  $$insert into reminders (id, title, nag) values (gen_random_uuid(), 'x', 'always')$$,
+  '23514', null, 'nagging is off, gently or hard'
+);
+select throws_ok(
+  $$insert into reminders (id, title, repeats) values (gen_random_uuid(), 'x', 'weekly:monday')$$,
+  '23514', null, 'repeats follow the stored format'
+);
+select throws_ok(
+  $$insert into reminders (id, title, occasion_name) values (gen_random_uuid(), 'x', 'Mum')$$,
+  '23514', null, 'a date needs both its name and its day'
 );
 
 -- Ben
