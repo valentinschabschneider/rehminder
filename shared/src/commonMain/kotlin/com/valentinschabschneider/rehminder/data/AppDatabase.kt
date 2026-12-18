@@ -1,6 +1,8 @@
 package com.valentinschabschneider.rehminder.data
 
 import androidx.room3.AutoMigration
+import androidx.room3.ColumnTypeConverter
+import androidx.room3.ColumnTypeConverters
 import androidx.room3.ConstructedBy
 import androidx.room3.Dao
 import androidx.room3.Database
@@ -8,8 +10,6 @@ import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
-import androidx.room3.TypeConverter
-import androidx.room3.TypeConverters
 import androidx.room3.Upsert
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlin.time.Instant
@@ -32,7 +32,7 @@ internal const val DATABASE_NAME = "rehminder.db"
         AutoMigration(from = 8, to = 9),
     ],
 )
-@TypeConverters(Converters::class)
+@ColumnTypeConverters(Converters::class)
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun reminderDao(): ReminderDao
@@ -41,16 +41,16 @@ abstract class AppDatabase : RoomDatabase() {
 
 /** SQLite has no type for times. Milliseconds in UTC sort and compare correctly in queries. */
 internal class Converters {
-    @TypeConverter
+    @ColumnTypeConverter
     fun toInstant(millis: Long?): Instant? = millis?.let(Instant::fromEpochMilliseconds)
 
-    @TypeConverter
+    @ColumnTypeConverter
     fun fromInstant(time: Instant?): Long? = time?.toEpochMilliseconds()
 
-    @TypeConverter
+    @ColumnTypeConverter
     fun toDate(text: String?): LocalDate? = text?.let(LocalDate::parse)
 
-    @TypeConverter
+    @ColumnTypeConverter
     fun fromDate(date: LocalDate?): String? = date?.toString()
 }
 
@@ -91,6 +91,9 @@ interface ReminderDao {
 
     @Query("SELECT created_at FROM reminders WHERE id = :id")
     suspend fun createdAt(id: String): Instant?
+
+    @Query("SELECT * FROM reminders WHERE id = :id")
+    suspend fun find(id: String): ReminderEntity?
 
     @Upsert
     suspend fun save(reminder: ReminderEntity)

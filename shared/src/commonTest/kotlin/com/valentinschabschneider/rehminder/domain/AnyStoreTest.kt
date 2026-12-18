@@ -54,7 +54,7 @@ class AnyStoreTest {
     fun survivesTheDatabase() {
         for (store in listOf(anyBilla, AnyStore.type(StoreType.Pharmacy))) {
             val reminder = milk.copy(anyStore = store)
-            val entity = reminder.toEntity(createdAt = 1, updatedAt = 1)
+            val entity = reminder.toEntity(createdAt = kotlin.time.Instant.fromEpochMilliseconds(1), updatedAt = kotlin.time.Instant.fromEpochMilliseconds(1))
             assertEquals("arrive", entity.placeTrigger)
             assertNull(entity.placeId)
             assertEquals(reminder, entity.toDomain(null))

@@ -45,6 +45,7 @@ internal class FakeDao : ReminderDao {
         .filter { it.travelMode != null && it.deletedAt == null }.maxByOrNull { it.updatedAt }?.travelMode
 
     override suspend fun createdAt(id: String) = reminders.value.find { it.id == id }?.createdAt
+    override suspend fun find(id: String) = reminders.value.find { it.id == id }
     override suspend fun save(reminder: ReminderEntity) =
         reminders.update { all -> all.filter { it.id != reminder.id } + reminder }
 

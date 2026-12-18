@@ -34,6 +34,6 @@ class OccasionTest {
 
     @Test
     fun isStoredAndReadBack() {
-        assertEquals(present, present.toEntity(createdAt = 1, updatedAt = 1).toDomain(null))
+        assertEquals(present, present.toEntity(createdAt = kotlin.time.Instant.fromEpochMilliseconds(1), updatedAt = kotlin.time.Instant.fromEpochMilliseconds(1)).toDomain(null))
     }
 }

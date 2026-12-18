@@ -57,6 +57,15 @@ class ReminderRepository(
         dao.deleteUnusedOneTimePlaces(now())
     }
 
+    /**
+     * Stores times that this phone worked out on its own, such as the next time of a missed repeat. Not a change by
+     * the user, so it isn't synced: every phone works it out itself, and it must not win over a real edit.
+     */
+    suspend fun moveOn(reminder: Reminder) {
+        val stored = dao.find(reminder.id) ?: return
+        dao.save(reminder.toEntity(stored.createdAt, stored.updatedAt).copy(needsSync = stored.needsSync))
+    }
+
     suspend fun setDone(id: String, done: Boolean) {
         val now = now()
         dao.setCompleted(id, completedAt = if (done) now else null, now = now)
