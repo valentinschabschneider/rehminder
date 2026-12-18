@@ -224,4 +224,12 @@
     <string name="daily_summary_setting">Daily summary</string>
     <string name="daily_summary_explained">One quiet notification a day with what you can do. Nothing comes when everything is done.</string>
     <string name="daily_summary_at">Every day at %1$s</string>
+    <!-- Calendar -->
+    <string name="calendar_use">Use an event from your calendar</string>
+    <string name="calendar_from">From your calendar</string>
+    <string name="calendar_all_day">%1$s, all day</string>
+    <string name="calendar_switches">Calendars</string>
+    <string name="calendar_switches_hint">New reminders offer events from these calendars.</string>
+    <string name="calendar_channel">Calendar changes</string>
+    <string name="calendar_removed">The event was deleted from your calendar, so this reminder is gone too.</string>
 </resources>

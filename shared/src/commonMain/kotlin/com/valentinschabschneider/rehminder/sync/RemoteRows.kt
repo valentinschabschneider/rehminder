@@ -131,4 +131,7 @@ internal fun RemoteReminder.toEntity(local: ReminderEntity?) = ReminderEntity(
     leaveAt = local?.leaveAt.takeIf { local?.arriveBy == arriveBy?.toMillis() && local?.travelMode == travelMode },
     tripCheckedAt = local?.tripCheckedAt
         .takeIf { local?.arriveBy == arriveBy?.toMillis() && local?.travelMode == travelMode },
+    calendarEventId = local?.calendarEventId,
+    calendarOriginalBegin = local?.calendarOriginalBegin,
+    calendarSeenBegin = local?.calendarSeenBegin,
 )

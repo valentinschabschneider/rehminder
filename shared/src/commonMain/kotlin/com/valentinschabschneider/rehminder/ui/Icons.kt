@@ -12,6 +12,7 @@ internal object AppIcons {
     val Back = icon("Back", "M19 12H5M11 6l-6 6 6 6", mirrored = true)
     val Bell = icon("Bell", "M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4")
     val ChevronDown = icon("ChevronDown", "M6 9l6 6 6-6")
+    val Calendar = icon("Calendar", "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4")
     val Check = icon("Check", "M5 12.5l4.5 4.5L19 7.5")
     val Clock = icon("Clock", "M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0 -17 0M12 7v5l3.5 2")
     val Close = icon("Close", "M6 6l12 12M18 6L6 18")

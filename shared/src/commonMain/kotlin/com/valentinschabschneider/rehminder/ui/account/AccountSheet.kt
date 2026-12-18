@@ -1,6 +1,8 @@
 package com.valentinschabschneider.rehminder.ui.account
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -26,7 +28,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.valentinschabschneider.rehminder.Preferences
 import com.valentinschabschneider.rehminder.account.Account
+import com.valentinschabschneider.rehminder.calendar.Calendars
 import com.valentinschabschneider.rehminder.account.AccountState
 import com.valentinschabschneider.rehminder.account.GoogleSignIn
 import com.valentinschabschneider.rehminder.account.SyncStatus
@@ -117,6 +121,9 @@ fun AccountSheet(
     permissions: DevicePermissions,
     onClose: () -> Unit,
     onShowTutorial: () -> Unit,
+    /** Shown once the calendar may be read. */
+    calendars: Calendars? = null,
+    preferences: Preferences? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val sync by viewModel.sync.collectAsStateWithLifecycle()
@@ -125,7 +132,7 @@ fun AccountSheet(
 
     ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(true)) {
         Column(
-            Modifier.navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+            Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             when (val account = state) {
@@ -133,6 +140,7 @@ fun AccountSheet(
                 else -> SignedOut(ui) { viewModel.signIn(google) }
             }
             DailySummarySetting(dailySummary, permissions)
+            if (calendars != null && preferences != null && calendars.isAllowed) CalendarSwitches(calendars, preferences)
             TextButton(onClick = onShowTutorial, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(Res.string.tutorial_replay))
             }

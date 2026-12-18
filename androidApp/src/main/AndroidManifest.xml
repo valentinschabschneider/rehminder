@@ -21,6 +21,9 @@
     <!-- Saying a reminder. Speech is turned into text by the phone's own speech recognition. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
+    <!-- Offering calendar events as reminders, and following them when they move. Read only. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+
     <queries>
         <intent>
             <action android:name="android.speech.RecognitionService" />

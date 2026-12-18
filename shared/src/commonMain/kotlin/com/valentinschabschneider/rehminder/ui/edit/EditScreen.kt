@@ -226,7 +226,11 @@ fun EditScreen(
                 .padding(horizontal = 24.dp),
         ) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 16.dp)) {
-                if (viewModel.isNew && !tutorial) SentenceInput(viewModel, Modifier.padding(bottom = 24.dp))
+                if (viewModel.isNew && !tutorial) {
+                    SentenceInput(viewModel, Modifier.padding(bottom = 16.dp))
+                    // Once an event filled in the form, the list has done its job.
+                    if (draft.linkedEvent == null) CalendarEvents(viewModel, permissions, Modifier.padding(bottom = 16.dp))
+                }
                 Sentence(
                     draft,
                     now,

@@ -224,4 +224,12 @@
     <string name="daily_summary_setting">Tägliche Übersicht</string>
     <string name="daily_summary_explained">Eine leise Benachrichtigung am Tag mit dem, was du erledigen kannst. Wenn alles erledigt ist, kommt nichts.</string>
     <string name="daily_summary_at">Jeden Tag um %1$s</string>
+    <!-- Calendar -->
+    <string name="calendar_use">Termin aus deinem Kalender verwenden</string>
+    <string name="calendar_from">Aus deinem Kalender</string>
+    <string name="calendar_all_day">%1$s, ganztägig</string>
+    <string name="calendar_switches">Kalender</string>
+    <string name="calendar_switches_hint">Neue Erinnerungen bieten Termine aus diesen Kalendern an.</string>
+    <string name="calendar_channel">Kalenderänderungen</string>
+    <string name="calendar_removed">Der Termin wurde aus deinem Kalender gelöscht, daher ist auch diese Erinnerung weg.</string>
 </resources>

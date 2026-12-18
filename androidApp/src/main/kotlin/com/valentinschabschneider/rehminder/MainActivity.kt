@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
 import com.valentinschabschneider.rehminder.account.AndroidGoogleSignIn
 import com.valentinschabschneider.rehminder.account.SyncWorker
+import com.valentinschabschneider.rehminder.calendar.CalendarWorker
 import com.valentinschabschneider.rehminder.places.PlaceRefreshWorker
 import kotlinx.coroutines.launch
 
@@ -24,13 +25,17 @@ class MainActivity : ComponentActivity() {
         SyncWorker.schedule(this)
         // Sets the daily summary's alarm again, in case Android dropped it.
         container.dailySummary.set()
+        CalendarWorker.schedule(this)
     }
 
     override fun onResume() {
         super.onResume()
         permissions.refresh()
         // Permissions may have changed, which decides whether places can be watched.
-        lifecycleScope.launch { container.engine.refresh() }
+        lifecycleScope.launch {
+            container.eventFollower.follow()
+            container.engine.refresh()
+        }
         container.account.onAppOpened()
     }
 }

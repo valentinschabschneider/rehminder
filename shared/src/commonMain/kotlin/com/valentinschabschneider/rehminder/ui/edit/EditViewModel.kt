@@ -4,6 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.valentinschabschneider.rehminder.Device
 import com.valentinschabschneider.rehminder.FoundPlace
+import com.valentinschabschneider.rehminder.Preferences
+import com.valentinschabschneider.rehminder.calendar.CALENDAR_DAYS_AHEAD
+import com.valentinschabschneider.rehminder.calendar.CalendarEvent
+import com.valentinschabschneider.rehminder.calendar.Calendars
+import com.valentinschabschneider.rehminder.calendar.dueAt
+import com.valentinschabschneider.rehminder.calendar.filledFrom
+import com.valentinschabschneider.rehminder.calendar.locatedFirst
 import com.valentinschabschneider.rehminder.PlaceSearch
 import com.valentinschabschneider.rehminder.data.ReminderRepository
 import com.valentinschabschneider.rehminder.domain.AlertState
@@ -97,6 +104,8 @@ class EditViewModel(
     /** The server only understands sentences for signed-in users. */
     val canUnderstand: Flow<Boolean>,
     private val trips: TripPlanner? = null,
+    private val calendars: Calendars? = null,
+    private val preferences: Preferences? = null,
 ) : ViewModel() {
     val isNew = id == null
 
@@ -198,6 +207,33 @@ class EditViewModel(
             mutableDraft.value = result.reminder
             mutableSearchFor.value = result.placeRequest
             mutableUnderstanding.value = Understanding.Idle
+        }
+    }
+
+    private val mutableEvents = MutableStateFlow<List<CalendarEvent>>(emptyList())
+
+    /** Upcoming events the user can turn into this reminder. Empty without the calendar permission. */
+    val events: StateFlow<List<CalendarEvent>> = mutableEvents.asStateFlow()
+
+    /** Call again once the permission was given. */
+    fun loadEvents() {
+        val calendars = calendars ?: return
+        if (!isNew) return
+        viewModelScope.launch {
+            val now = Clock.System.now()
+            mutableEvents.value = calendars
+                .upcoming(now, now + CALENDAR_DAYS_AHEAD, preferences?.hiddenCalendars.orEmpty())
+                .filter { it.dueAt() > now }
+                .locatedFirst()
+        }
+    }
+
+    /** Fills the form from the event. With a location, the user then picks the place for it. */
+    fun useEvent(event: CalendarEvent) {
+        viewModelScope.launch {
+            val mode = repository.usualTravelMode()
+            change { it.filledFrom(event, mode) }
+            event.location?.let { mutableSearchFor.value = PlaceRequest(query = it) }
         }
     }
 

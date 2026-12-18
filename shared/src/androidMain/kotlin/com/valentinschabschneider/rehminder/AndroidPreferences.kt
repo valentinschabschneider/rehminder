@@ -20,9 +20,14 @@ class AndroidPreferences(context: Context) : Preferences {
         get() = LocalTime.fromSecondOfDay(stored.getInt(DAILY_SUMMARY_TIME, DEFAULT_DAILY_SUMMARY_TIME.toSecondOfDay()))
         set(value) = stored.edit { putInt(DAILY_SUMMARY_TIME, value.toSecondOfDay()) }
 
+    override var hiddenCalendars: Set<String>
+        get() = stored.getStringSet(HIDDEN_CALENDARS, null).orEmpty().toSet()
+        set(value) = stored.edit { putStringSet(HIDDEN_CALENDARS, value) }
+
     private companion object {
         const val TUTORIAL_DONE = "tutorial_done"
         const val DAILY_SUMMARY = "daily_summary"
         const val DAILY_SUMMARY_TIME = "daily_summary_time"
+        const val HIDDEN_CALENDARS = "hidden_calendars"
     }
 }

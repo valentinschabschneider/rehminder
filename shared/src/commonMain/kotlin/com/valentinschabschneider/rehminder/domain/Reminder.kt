@@ -1,5 +1,6 @@
 package com.valentinschabschneider.rehminder.domain
 
+import com.valentinschabschneider.rehminder.calendar.LinkedEvent
 import kotlin.time.Instant
 
 const val MAX_TITLE_LENGTH = 200
@@ -30,6 +31,8 @@ data class Reminder(
     val trip: Trip? = null,
     /** Instead of [place]: whichever store of a chain or type the user stays at. Only on arrival. */
     val anyStore: AnyStore? = null,
+    /** The calendar event this came from. Only known on the phone that has the calendar, so never synced. */
+    val linkedEvent: LinkedEvent? = null,
 ) {
     val isDone get() = completedAt != null
 

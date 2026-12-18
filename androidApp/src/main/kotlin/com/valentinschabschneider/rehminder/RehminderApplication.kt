@@ -5,6 +5,8 @@ import com.valentinschabschneider.rehminder.account.SyncWorker
 import com.valentinschabschneider.rehminder.alerts.AndroidAlerts
 import com.valentinschabschneider.rehminder.alerts.AndroidDailySummary
 import com.valentinschabschneider.rehminder.alerts.ContainerOwner
+import com.valentinschabschneider.rehminder.calendar.AndroidCalendars
+import com.valentinschabschneider.rehminder.calendar.AndroidEventNotices
 import com.valentinschabschneider.rehminder.places.AndroidPlaceSearch
 import com.valentinschabschneider.rehminder.travel.androidRoutes
 
@@ -20,6 +22,8 @@ class RehminderApplication : Application(), ContainerOwner {
             androidRoutes(this, BuildConfig.PLACES_API_KEY),
             AndroidPreferences(this),
             AndroidDailySummary(this),
+            AndroidCalendars(this),
+            AndroidEventNotices(this),
         )
             .apply { account.scheduler = SyncWorker.Scheduler(this@RehminderApplication) }
     }

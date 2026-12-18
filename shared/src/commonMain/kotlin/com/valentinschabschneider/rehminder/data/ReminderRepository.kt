@@ -1,6 +1,8 @@
 package com.valentinschabschneider.rehminder.data
 
 import com.valentinschabschneider.rehminder.FoundPlace
+import com.valentinschabschneider.rehminder.calendar.EventLink
+import com.valentinschabschneider.rehminder.calendar.LinkedEvent
 import com.valentinschabschneider.rehminder.domain.AlertState
 import com.valentinschabschneider.rehminder.domain.AnyStore
 import com.valentinschabschneider.rehminder.domain.StoreKind
@@ -131,6 +133,7 @@ internal fun ReminderEntity.toDomain(place: Place?) = Reminder(
     ),
     trip = trip(),
     anyStore = anyStore(),
+    linkedEvent = linkedEvent(),
 )
 
 private fun ReminderEntity.anyStore(): AnyStore? {
@@ -141,6 +144,11 @@ private fun ReminderEntity.anyStore(): AnyStore? {
 
 /** As in the Supabase check constraint. */
 internal val StoreKind.storedName get() = name.lowercase()
+
+private fun ReminderEntity.linkedEvent(): LinkedEvent? {
+    val link = EventLink(calendarEventId ?: return null, Instant.fromEpochMilliseconds(calendarOriginalBegin ?: return null))
+    return LinkedEvent(link, Instant.fromEpochMilliseconds(calendarSeenBegin ?: return null))
+}
 
 private fun ReminderEntity.trip(): Trip? {
     val arriveBy = arriveBy ?: return null
@@ -181,4 +189,7 @@ internal fun Reminder.toEntity(createdAt: Long, updatedAt: Long) = ReminderEntit
     tripCheckedAt = alerts.tripCheckedAt?.toEpochMilliseconds(),
     storeKind = anyStore?.kind?.storedName,
     storeQuery = anyStore?.query,
+    calendarEventId = linkedEvent?.link?.eventId,
+    calendarOriginalBegin = linkedEvent?.link?.originalBegin?.toEpochMilliseconds(),
+    calendarSeenBegin = linkedEvent?.seenBegin?.toEpochMilliseconds(),
 )

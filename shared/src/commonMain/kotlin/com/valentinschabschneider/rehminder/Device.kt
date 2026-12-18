@@ -32,12 +32,14 @@ interface DevicePermissions {
     /** True when the phone can watch places. That needs more than the permission. */
     val locationTurnedOn: Boolean
     val ringOverLockScreen: Boolean
+    val calendar: Boolean
 
     fun requestNotifications()
     fun requestLocation(onResult: (Boolean) -> Unit = {})
     fun requestBackgroundLocation()
     fun turnOnLocation()
     fun requestRingOverLockScreen()
+    fun requestCalendar(onResult: (Boolean) -> Unit = {})
 }
 
 /** Small settings that stay on this phone and are never synced. */
@@ -49,6 +51,9 @@ interface Preferences {
     var dailySummaryEnabled: Boolean
 
     var dailySummaryTime: LocalTime
+
+    /** Calendars whose events the New reminder screen leaves out. All are shown until the user turns one off. */
+    var hiddenCalendars: Set<String>
 }
 
 /** Wakes the phone for the daily summary. Null turns it off. */

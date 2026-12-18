@@ -67,4 +67,9 @@ data class ReminderEntity(
     // "Any Billa" or "any supermarket", instead of place_id. Both are set, or neither.
     @ColumnInfo(name = "store_kind") val storeKind: String? = null,
     @ColumnInfo(name = "store_query") val storeQuery: String? = null,
+    // The calendar event on this phone that the reminder came from. Not part of the Supabase table, because event IDs
+    // only mean something on this phone. All three are set for a linked reminder, none otherwise.
+    @ColumnInfo(name = "calendar_event_id") val calendarEventId: Long? = null,
+    @ColumnInfo(name = "calendar_original_begin") val calendarOriginalBegin: Long? = null,
+    @ColumnInfo(name = "calendar_seen_begin") val calendarSeenBegin: Long? = null,
 )

@@ -4,6 +4,7 @@ import android.Manifest.permission.ACCESS_BACKGROUND_LOCATION
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.Manifest.permission.POST_NOTIFICATIONS
+import android.Manifest.permission.READ_CALENDAR
 import android.annotation.SuppressLint
 import android.app.NotificationManager
 import android.content.Intent
@@ -40,6 +41,8 @@ class AndroidPermissions(private val activity: ComponentActivity) : DevicePermis
         private set
     override var ringOverLockScreen by mutableStateOf(false)
         private set
+    override var calendar by mutableStateOf(false)
+        private set
 
     private var onResult: (Boolean) -> Unit = {}
     private var couldExplain = false
@@ -66,6 +69,7 @@ class AndroidPermissions(private val activity: ComponentActivity) : DevicePermis
         locationTurnedOn = locationManager.isLocationEnabled &&
             locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
         ringOverLockScreen = Build.VERSION.SDK_INT < 34 || notificationManager.canUseFullScreenIntent()
+        calendar = isGranted(READ_CALENDAR)
     }
 
     override fun requestNotifications() {
@@ -98,6 +102,8 @@ class AndroidPermissions(private val activity: ComponentActivity) : DevicePermis
 
     @SuppressLint("InlinedApi") // Always allowed, and therefore never requested, before Android 14.
     override fun requestRingOverLockScreen() = openSettings(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT)
+
+    override fun requestCalendar(onResult: (Boolean) -> Unit) = request(READ_CALENDAR, onResult = onResult)
 
     private fun request(vararg permissions: String, onResult: (Boolean) -> Unit = {}) {
         this.onResult = onResult

@@ -68,6 +68,8 @@ fun App(container: AppContainer, permissions: DevicePermissions, googleSignIn: G
                 container.reminderParser,
                 canUnderstand = container.account.state.map { it is AccountState.SignedIn },
                 trips = container.tripPlanner,
+                calendars = container.calendars,
+                preferences = container.preferences,
             )
         },
         permissions,
@@ -107,6 +109,8 @@ fun App(container: AppContainer, permissions: DevicePermissions, googleSignIn: G
                             container.dailySummary,
                             permissions,
                             onClose = { showAccount = false },
+                            calendars = container.calendars,
+                            preferences = container.preferences,
                             onShowTutorial = {
                                 showAccount = false
                                 navigation.navigate(WELCOME) { launchSingleTop = true }

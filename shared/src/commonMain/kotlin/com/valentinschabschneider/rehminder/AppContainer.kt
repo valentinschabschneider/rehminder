@@ -1,6 +1,9 @@
 package com.valentinschabschneider.rehminder
 
 import com.valentinschabschneider.rehminder.account.Account
+import com.valentinschabschneider.rehminder.calendar.Calendars
+import com.valentinschabschneider.rehminder.calendar.EventFollower
+import com.valentinschabschneider.rehminder.calendar.EventNotices
 import com.valentinschabschneider.rehminder.data.AppDatabase
 import com.valentinschabschneider.rehminder.data.ReminderRepository
 import com.valentinschabschneider.rehminder.domain.AlertPlatform
@@ -37,6 +40,8 @@ class AppContainer(
     travelTimes: TravelTimes,
     val preferences: Preferences,
     dailySummaryAlarm: DailySummaryAlarm,
+    val calendars: Calendars,
+    eventNotices: EventNotices,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -57,6 +62,7 @@ class AppContainer(
     val engine = ReminderEngine(repository, alerts, trips = tripPlanner)
     val placeRefresher = PlaceRefresher(repository, placeSearch, engine)
     val dailySummary = DailySummarySettings(preferences, dailySummaryAlarm)
+    val eventFollower = EventFollower(repository, calendars, engine, eventNotices)
     val account = Account(
         supabase,
         Syncer(database.syncDao(), SupabaseRemote(supabase)),
