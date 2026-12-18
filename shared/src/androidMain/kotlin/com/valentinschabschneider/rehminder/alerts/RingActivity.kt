@@ -1,5 +1,6 @@
 package com.valentinschabschneider.rehminder.alerts
 
+import android.app.KeyguardManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -47,8 +48,25 @@ class RingActivity : ComponentActivity() {
                 container.device,
                 onDone = { lifecycleScope.launch { container.engine.setDone(reminder.id, true) } },
                 onAgain = { lifecycleScope.launch { container.engine.snooze(reminder.id, SNOOZE_RING) } },
+                onOpen = { open(reminder.id) },
             )
         }
+    }
+
+    /** The app can't show over the lock screen, so the phone has to be unlocked first. */
+    private fun open(reminderId: String) {
+        val keyguard = getSystemService(KeyguardManager::class.java)
+        val start = {
+            startActivity(openReminderIntent(this, reminderId))
+            finish()
+        }
+        if (!keyguard.isKeyguardLocked) return start()
+        keyguard.requestDismissKeyguard(
+            this,
+            object : KeyguardManager.KeyguardDismissCallback() {
+                override fun onDismissSucceeded() = start()
+            },
+        )
     }
 
     override fun onNewIntent(intent: Intent) {

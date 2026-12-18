@@ -35,7 +35,14 @@ private const val WELCOME = "welcome"
 private const val TUTORIAL = "tutorial"
 
 @Composable
-fun App(container: AppContainer, permissions: DevicePermissions, googleSignIn: GoogleSignIn) {
+fun App(
+    container: AppContainer,
+    permissions: DevicePermissions,
+    googleSignIn: GoogleSignIn,
+    /** A reminder to show right away, because an alert asked for it. */
+    toOpen: String? = null,
+    onOpened: () -> Unit = {},
+) {
     val navigation = rememberNavController()
     val preferences = container.preferences
     val firstLaunch = remember { !preferences.tutorialDone }
@@ -81,6 +88,14 @@ fun App(container: AppContainer, permissions: DevicePermissions, googleSignIn: G
             if (tutorial) finishTutorial(saved = true) else navigation.popBackStack(HOME, inclusive = false)
         },
     )
+
+    if (toOpen != null) {
+        LaunchedEffect(toOpen) {
+            if (firstLaunch) finishTutorial(saved = false)
+            navigation.navigate("$EDIT/$toOpen") { popUpTo(HOME) }
+            onOpened()
+        }
+    }
 
     CompositionLocalProvider(LocalDevice provides container.device) {
         RehminderTheme {

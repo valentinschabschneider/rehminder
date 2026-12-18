@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -45,11 +46,12 @@ import rehminder.shared.generated.resources.alert_deadline
 import rehminder.shared.generated.resources.alert_leave
 import rehminder.shared.generated.resources.alert_leave_ride
 import rehminder.shared.generated.resources.done
+import rehminder.shared.generated.resources.open_reminder
 import rehminder.shared.generated.resources.ring_again
 
 /** Fills the screen while the phone rings at a deadline. */
 @Composable
-fun RingScreen(reminder: Reminder, device: Device, onDone: () -> Unit, onAgain: () -> Unit) {
+fun RingScreen(reminder: Reminder, device: Device, onDone: () -> Unit, onAgain: () -> Unit, onOpen: () -> Unit) {
     CompositionLocalProvider(LocalDevice provides device) {
         RehminderTheme {
             Surface(Modifier.fillMaxSize(), color = Fawn, contentColor = Color.White) {
@@ -104,6 +106,11 @@ fun RingScreen(reminder: Reminder, device: Device, onDone: () -> Unit, onAgain: 
                         modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
                     ) { Text(stringResource(Res.string.ring_again), style = MaterialTheme.typography.titleMedium) }
+                    TextButton(
+                        onClick = onOpen,
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp).heightIn(min = 52.dp),
+                        colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
+                    ) { Text(stringResource(Res.string.open_reminder), style = MaterialTheme.typography.titleMedium) }
                 }
             }
         }

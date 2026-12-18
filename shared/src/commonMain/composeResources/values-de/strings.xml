@@ -17,6 +17,7 @@
 
     <!-- Buttons -->
     <string name="done">Erledigt</string>
+    <string name="open_reminder">Öffnen</string>
     <string name="later">Später</string>
     <string name="back">Zurück</string>
     <string name="cancel">Abbrechen</string>

@@ -30,6 +30,7 @@ import rehminder.shared.generated.resources.channel_reminders
 import rehminder.shared.generated.resources.channel_ringing
 import rehminder.shared.generated.resources.done
 import rehminder.shared.generated.resources.later
+import rehminder.shared.generated.resources.open_reminder
 import rehminder.shared.generated.resources.ring_again
 
 private const val REMINDERS = "reminders"
@@ -58,7 +59,9 @@ class AndroidAlerts(private val context: Context) : AlertPlatform {
             notify(reminder.id, ringing(reminder, text))
             setAlarm(AlertReceiver.silence(context, reminder.id), Clock.System.now() + RING_LIMIT)
         } else {
-            notify(reminder.id, builder(reminder, text, REMINDERS).addSnooze(reminder.id, AlertReceiver.LATER).build())
+            val builder = builder(reminder, text, REMINDERS).addSnooze(reminder.id, AlertReceiver.LATER)
+            if (alert == Alert.Deadline) builder.addOpen(reminder.id)
+            notify(reminder.id, builder.build())
         }
     }
 
@@ -89,7 +92,8 @@ class AndroidAlerts(private val context: Context) : AlertPlatform {
         val text = getString(Res.string.alert_deadline)
         notify(
             reminder.id,
-            builder(reminder, text, REMINDERS).addSnooze(reminder.id, AlertReceiver.LATER).setSilent(true).build(),
+            builder(reminder, text, REMINDERS).addSnooze(reminder.id, AlertReceiver.LATER).addOpen(reminder.id)
+                .setSilent(true).build(),
         )
     }
 
@@ -97,6 +101,7 @@ class AndroidAlerts(private val context: Context) : AlertPlatform {
         val screen = RingActivity.intent(context, reminder.id)
         return builder(reminder, text, RINGING)
             .addSnooze(reminder.id, AlertReceiver.RING_AGAIN)
+            .addOpen(reminder.id)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setContentIntent(screen)
             .setFullScreenIntent(screen, true)
@@ -112,7 +117,7 @@ class AndroidAlerts(private val context: Context) : AlertPlatform {
             .setColor(context.getColor(R.color.fawn))
             .setContentTitle(reminder.displayTitle)
             .setContentText(text)
-            .setContentIntent(openApp())
+            .setContentIntent(openReminder(context, reminder.id))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .addAction(0, getString(Res.string.done), AlertReceiver.action(context, AlertReceiver.DONE, reminder.id))
 
@@ -120,6 +125,9 @@ class AndroidAlerts(private val context: Context) : AlertPlatform {
         val label = if (action == AlertReceiver.RING_AGAIN) Res.string.ring_again else Res.string.later
         return addAction(0, getString(label), AlertReceiver.action(context, action, id))
     }
+
+    private suspend fun NotificationCompat.Builder.addOpen(id: String) =
+        addAction(0, getString(Res.string.open_reminder), openReminder(context, id))
 
     private fun notify(id: String, notification: Notification) = notifications.notify(id, 0, notification)
 
