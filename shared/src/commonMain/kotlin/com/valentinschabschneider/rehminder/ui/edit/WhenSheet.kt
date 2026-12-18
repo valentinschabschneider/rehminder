@@ -180,7 +180,8 @@ internal fun WhenSheet(
                         Repeat(Frequency.Monthly),
                         Repeat(Frequency.Yearly),
                     )
-                    val selected = draft.repeat
+                    // The choices don't know the remembered day of the month. Saving takes care of it.
+                    val selected = draft.repeat?.copy(dayOfMonth = null)
                     var choosingDays by remember { mutableStateOf(selected != null && selected !in choices) }
                     var days by remember {
                         mutableStateOf(if (choosingDays) selected!!.weekdays else setOf(date.dayOfWeek))

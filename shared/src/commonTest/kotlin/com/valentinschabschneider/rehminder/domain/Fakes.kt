@@ -50,9 +50,12 @@ internal class FakeDao : ReminderDao {
         reminders.update { all -> all.filter { it.id != reminder.id } + reminder }
 
     override suspend fun setCompleted(id: String, completedAt: Instant?, now: Instant) =
-        change(id) { it.copy(completedAt = completedAt) }
+        edit(id) { it.copy(completedAt = completedAt) }
 
-    override suspend fun delete(id: String, now: Instant) = reminders.update { all -> all.filter { it.id != id } }
+    override suspend fun markDeleted(id: String, now: Instant) = reminders.update { all -> all.filter { it.id != id } }
+    override suspend fun hasAccount() = true
+    override suspend fun removeDeletedReminders() = Unit
+    override suspend fun removeDeletedPlaces() = Unit
 
     override suspend fun setAlerts(
         id: String,
@@ -63,7 +66,7 @@ internal class FakeDao : ReminderDao {
         tripCheckedAt: Instant?,
         shownAt: Instant?,
         warnedAt: Instant?,
-    ) = change(id) {
+    ) = edit(id) {
         it.copy(
             startedAt = startedAt,
             deadlineAlertedAt = deadlineAlertedAt,
@@ -76,9 +79,9 @@ internal class FakeDao : ReminderDao {
     }
 
     override suspend fun insertPlace(place: PlaceEntity) = places.update { it + place }
-    override suspend fun deletePlace(id: String, now: Instant) = places.update { all -> all.filter { it.id != id } }
+    override suspend fun markPlaceDeleted(id: String, now: Instant) = places.update { all -> all.filter { it.id != id } }
 
-    override suspend fun deleteUnusedOneTimePlaces(now: Instant) {
+    override suspend fun markUnusedOneTimePlacesDeleted(now: Instant) {
         val used = reminders.value.mapNotNull { it.placeId }.toSet()
         places.update { all -> all.filter { it.isSaved || it.id in used } }
     }
@@ -91,7 +94,7 @@ internal class FakeDao : ReminderDao {
             }
         }
 
-    private fun change(id: String, transform: (ReminderEntity) -> ReminderEntity) =
+    private fun edit(id: String, transform: (ReminderEntity) -> ReminderEntity) =
         reminders.update { all -> all.map { if (it.id == id) transform(it) else it } }
 }
 

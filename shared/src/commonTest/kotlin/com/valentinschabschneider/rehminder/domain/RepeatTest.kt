@@ -4,6 +4,7 @@ import com.valentinschabschneider.rehminder.data.ReminderRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DayOfWeek
@@ -19,8 +20,10 @@ class RepeatTest {
 
     private val clock = FakeClock(local("2027-01-11T10:00"))
     private val phone = FakePhone()
-    private val repository = ReminderRepository(FakeDao(), clock)
-    private val engine = ReminderEngine(repository, phone, clock, zone = { vienna })
+    private val dao = FakeDao()
+    private val repository = ReminderRepository(dao, clock)
+    private var zone = vienna
+    private val engine = ReminderEngine(repository, phone, clock, zone = { zone })
 
     /** "Put the bins out", every Tuesday, ringing at 9 pm if not done. */
     private val bins = Reminder(
@@ -116,8 +119,141 @@ class RepeatTest {
             Repeat(Frequency.Weekly, setOf(DayOfWeek.FRIDAY, DayOfWeek.TUESDAY)),
             Repeat(Frequency.Monthly),
             Repeat(Frequency.Yearly),
+            Repeat(Frequency.Monthly, dayOfMonth = 31),
+            Repeat(Frequency.Yearly, dayOfMonth = 29),
         ).forEach { assertEquals(it, Repeat.parse(it.storedName)) }
         assertEquals("weekly:TUESDAY,FRIDAY", Repeat(Frequency.Weekly, setOf(DayOfWeek.FRIDAY, DayOfWeek.TUESDAY)).storedName)
+        assertEquals("monthly:31", Repeat(Frequency.Monthly, dayOfMonth = 31).storedName)
+        listOf("monthly:28", "monthly:32", "monthly:x", "monthly:").forEach {
+            assertEquals(Repeat(Frequency.Monthly), Repeat.parse(it), it)
+        }
         assertNull(Repeat.parse(null))
+    }
+
+    private fun Reminder.times(count: Int) =
+        generateSequence(this) { it.nextTime(it.repeatAnchor!!, vienna) }.drop(1).take(count).toList()
+
+    @Test
+    fun theEndOfTheMonthComesBackAfterAShortMonth() {
+        val rent = Reminder("rent", "Pay the rent", deadline = local("2027-01-31T20:00"), repeat = Repeat(Frequency.Monthly))
+        assertEquals(
+            listOf("2027-02-28 20:00", "2027-03-31 20:00", "2027-04-30 20:00", "2027-05-31 20:00"),
+            rent.times(4).map { it.deadline.text() },
+        )
+    }
+
+    @Test
+    fun aLeapDayComesBack() {
+        val leap = Reminder(
+            "leap",
+            "Leap day",
+            notBefore = local("2028-02-29T09:00"),
+            deadline = local("2028-02-29T20:00"),
+            repeat = Repeat(Frequency.Yearly),
+        )
+        val times = leap.times(4)
+        assertEquals(
+            listOf("2029-02-28 20:00", "2030-02-28 20:00", "2031-02-28 20:00", "2032-02-29 20:00"),
+            times.map { it.deadline.text() },
+        )
+        assertEquals("2032-02-29 09:00", times.last().notBefore.text())
+    }
+
+    @Test
+    fun aShortMonthKeepsTheStartBeforeTheDeadline() {
+        val monthly = Reminder(
+            "r",
+            "R",
+            notBefore = local("2027-01-30T23:00"),
+            deadline = local("2027-01-31T22:00"),
+            repeat = Repeat(Frequency.Monthly),
+        )
+        assertEquals(
+            listOf("2027-02-27 23:00", "2027-03-30 23:00"),
+            monthly.times(2).map { it.notBefore.text() },
+        )
+        val yearly = monthly.copy(
+            notBefore = local("2028-02-28T23:00"),
+            deadline = local("2028-02-29T22:00"),
+            repeat = Repeat(Frequency.Yearly),
+        ).times(1).single()
+        assertEquals("2029-02-27 23:00", yearly.notBefore.text())
+        assertEquals("2029-02-28 22:00", yearly.deadline.text())
+    }
+
+    @Test
+    fun savingRemembersTheDayUntilAnotherDateIsPicked() = runTest {
+        suspend fun stored() = repository.find("rent")!!
+        engine.save(Reminder("rent", "Pay", deadline = local("2027-01-31T20:00"), repeat = Repeat(Frequency.Monthly)))
+        assertEquals("monthly:31", stored().repeat?.storedName)
+        engine.setDone("rent", true)
+        assertEquals("2027-02-28 20:00", stored().deadline.text())
+        // The form offers "monthly" without a day, and another clock time is no other date.
+        engine.save(stored().copy(deadline = local("2027-02-28T18:00"), repeat = Repeat(Frequency.Monthly)))
+        assertEquals("monthly:31", stored().repeat?.storedName)
+        engine.save(stored().copy(deadline = local("2027-02-27T18:00")))
+        assertEquals("monthly", stored().repeat?.storedName)
+        engine.save(stored().copy(deadline = local("2027-02-28T18:00")))
+        assertEquals("monthly", stored().repeat?.storedName, "Now the 28th was picked")
+    }
+
+    @Test
+    fun movingOnIsNoEditButDoneIs() = runTest {
+        engine.save(bins)
+        val saved = dao.find("bins")!!
+        dao.save(saved.copy(needsSync = false))
+        at("2027-02-10T12:00")
+        val moved = dao.find("bins")!!
+        assertEquals("2027-02-09 21:00", moved.deadline.text())
+        assertEquals(saved.updatedAt, moved.updatedAt)
+        assertEquals(false, moved.needsSync)
+        engine.setDone("bins", true)
+        assertEquals(clock.time, dao.find("bins")!!.updatedAt)
+        assertTrue(dao.find("bins")!!.needsSync)
+    }
+
+    private val newYork = TimeZone.of("America/New_York")
+    private fun inNewYork(text: String) = LocalDateTime.parse(text).toInstant(newYork)
+
+    @Test
+    fun sevenStaysSevenInAnotherTimeZone() = runTest {
+        engine.save(Reminder("pills", "Pills", deadline = local("2027-01-12T07:00"), nag = Nag.Off, repeat = Repeat(Frequency.Daily)))
+        assertEquals("Europe/Vienna", repository.find("pills")!!.timeZone)
+        zone = newYork
+        engine.refresh()
+        val there = repository.find("pills")!!
+        assertEquals(inNewYork("2027-01-12T07:00"), there.deadline)
+        assertEquals("America/New_York", there.timeZone)
+        assertEquals(there.deadline, phone.wakeUp)
+    }
+
+    @Test
+    fun doneInAnotherTimeZoneMovesOnToItsClockTime() = runTest {
+        engine.save(Reminder("pills", "Pills", deadline = local("2027-01-12T07:00"), repeat = Repeat(Frequency.Daily)))
+        zone = newYork
+        engine.setDone("pills", true)
+        val next = repository.find("pills")!!
+        assertEquals(inNewYork("2027-01-13T07:00"), next.deadline)
+        assertEquals("America/New_York", next.timeZone)
+    }
+
+    @Test
+    fun anotherTimeZoneKeepsWhatWasAlreadyAlerted() {
+        val marks = AlertState(startedAt = clock.time, shownAt = clock.time, leaveAt = clock.time, tripCheckedAt = clock.time)
+        val here = bins.copy(timeZone = "Europe/Vienna", alerts = marks)
+        val there = here.catchUp(clock.time, newYork)!!
+        assertEquals(marks.copy(leaveAt = null, tripCheckedAt = null), there.alerts)
+        assertNull(here.catchUp(clock.time, vienna))
+    }
+
+    @Test
+    fun onlyKnownZonesOfRepeatingRemindersShift() = runTest {
+        assertNull(bins.catchUp(clock.time, newYork))
+        assertNull(bins.copy(timeZone = "Mars/Olympus").catchUp(clock.time, newYork))
+        engine.save(bins.copy(repeat = null, timeZone = "Europe/Vienna"))
+        assertNull(repository.find("bins")!!.timeZone)
+        zone = newYork
+        engine.refresh()
+        assertEquals(bins.deadline, repository.find("bins")!!.deadline)
     }
 }

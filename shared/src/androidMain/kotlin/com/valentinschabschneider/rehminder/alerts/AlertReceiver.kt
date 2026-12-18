@@ -23,7 +23,7 @@ interface ContainerOwner {
 
 internal val Context.owner get() = applicationContext as ContainerOwner
 
-/** Receives alarms, reached places, notification buttons and restarts of the phone. */
+/** Receives alarms, reached places, notification buttons, restarts of the phone and changes of its clock or time zone. */
 class AlertReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val result = goAsync()
@@ -49,6 +49,7 @@ class AlertReceiver : BroadcastReceiver() {
                 PlaceWatcher.forget(context)
                 engine.refresh()
             }
+            // Also when the clock or the time zone changed, which moves repeating reminders and the next alarm.
             else -> engine.refresh()
         }
     }
