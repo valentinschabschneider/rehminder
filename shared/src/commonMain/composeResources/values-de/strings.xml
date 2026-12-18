@@ -30,6 +30,8 @@
     <!-- Points in time, used inside other texts -->
     <string name="moment_today">heute um %1$s</string>
     <string name="moment_tomorrow">morgen um %1$s</string>
+    <string name="moment_today_all_day">heute</string>
+    <string name="moment_tomorrow_all_day">morgen</string>
     <string name="moment_date">%1$s um %2$s</string>
 
     <!-- What a reminder is waiting for -->
@@ -53,19 +55,17 @@
     <string name="sentence_leave">wenn ich hier weggehe: %1$s</string>
     <string name="sentence_anytime">egal wann</string>
     <string name="sentence_from">ab %1$s</string>
-    <string name="sentence_add_deadline">Frist hinzufügen</string>
     <string name="sentence_deadline">Wenn es %1$s nicht erledigt ist, %2$s.</string>
     <string name="sentence_by">bis %1$s</string>
     <string name="sentence_ring">lass mein Handy klingeln</string>
     <string name="sentence_notify">gib mir Bescheid</string>
-    <string name="sentence_no_alert">Ohne Ort, Zeit oder Frist steht es nur auf deiner Liste.</string>
     <string name="problem_deadline_before_start">Die Frist muss nach der Startzeit liegen.</string>
     <string name="problem_deadline_passed">Diese Frist ist schon vorbei.</string>
     <string name="delete_reminder_question">Diese Erinnerung löschen?</string>
 
     <!-- Choosing a time -->
     <string name="time_start_title">Ab wann?</string>
-    <string name="time_start_none">Egal wann</string>
+    <string name="time_start_none">Jetzt</string>
     <string name="time_deadline_title">Bis wann erledigt?</string>
     <string name="time_deadline_none">Keine Frist</string>
     <string name="time_pick">Datum und Uhrzeit wählen</string>
@@ -147,43 +147,6 @@
     <string name="weekday_short_5">Fr</string>
     <string name="weekday_short_6">Sa</string>
     <string name="weekday_short_7">So</string>
-    <string name="occasion_add">Vor einem Datum</string>
-    <string name="occasion_remove">Kein Datum</string>
-    <string name="occasion_sentence">vor %1$s am %2$s.</string>
-    <string name="occasion_title">Vor welchem Datum?</string>
-    <string name="occasion_from_contacts">Aus den Kontakten</string>
-    <string name="occasion_change_contact">Ändern</string>
-    <string name="occasion_birthday">Geburtstag</string>
-    <string name="occasion_anniversary">Jahrestag</string>
-    <string name="occasion_other">Anderes</string>
-    <string name="occasion_birthday_of">%1$ss Geburtstag</string>
-    <string name="occasion_birthday_of_s">%1$s\' Geburtstag</string>
-    <string name="occasion_present">ein Geschenk für %1$s kaufen</string>
-    <string name="occasion_name">Name</string>
-    <string name="occasion_date">Datum</string>
-    <string name="occasion_pick_date">Datum wählen</string>
-    <string name="occasion_repeat">Wiederholen</string>
-    <string name="occasion_once">Nur einmal</string>
-    <string name="occasion_yearly">Jedes Jahr</string>
-    <string name="occasion_lead">Erinnern ab</string>
-    <string name="occasion_due">Erledigt sein</string>
-    <string name="lead_one_week">1 Woche vorher</string>
-    <string name="lead_two_weeks">2 Wochen vorher</string>
-    <string name="lead_one_month">1 Monat vorher</string>
-    <string name="due_day_before">am Vortag</string>
-    <string name="due_on_the_day">am Tag selbst</string>
-    <string name="occasion_next">Diesmal ab %1$s, fällig %2$s.</string>
-    <string name="start_rel_day">ab dem Tag selbst</string>
-    <string name="start_rel_day_before">ab dem Vortag</string>
-    <string name="start_rel_days">%1$s Tage vorher</string>
-    <string name="start_rel_week">1 Woche vorher</string>
-    <string name="start_rel_weeks">%1$s Wochen vorher</string>
-    <string name="start_rel_month">1 Monat vorher</string>
-    <string name="due_rel_day">am Tag selbst</string>
-    <string name="due_rel_day_before">bis zum Vortag</string>
-    <string name="due_rel_days">%1$s Tage vorher</string>
-    <string name="due_rel_week">1 Woche vorher</string>
-    <string name="due_rel_weeks">%1$s Wochen vorher</string>
     <string name="ring_again">In 10 Minuten wieder klingeln</string>
 
     <!-- Account and sync -->
@@ -217,7 +180,7 @@
     <string name="understand_sign_in">Melde dich an, um Erinnerungen einfach zu sagen oder zu schreiben.</string>
 
     <!-- "Be there by": travel time -->
-    <string name="trip_add">Zu einer Uhrzeit wo sein</string>
+    <string name="place_trip">Pünktlich dort</string>
     <string name="trip_remove">Ohne Fahrzeit</string>
     <string name="trip_sentence">Sei %2$s dort: %1$s.</string>
     <string name="trip_pick_place">Ort wählen</string>
@@ -261,8 +224,9 @@
     <string name="tutorial_home">Zuhause</string>
     <string name="tutorial_step_title">Ein Beispiel: Du gehst morgen schwimmen, also muss die Tasche heute Abend gepackt sein. Ändere den Text, wenn du willst.</string>
     <string name="tutorial_step_place">Das ist der Trick: Die Erinnerung wartet, bis du am richtigen Ort bist. Tipp auf „%1$s“ und wähl dein Zuhause.</string>
+    <string name="tutorial_step_when">Tipp auf „%1$s“. Dort stellst du Start, Frist und Wiederholung ein und wie oft ich dich bis dahin erinnere.</string>
     <string name="tutorial_step_deadline">Wenn es %1$s noch nicht erledigt ist, klingelt dein Handy wie ein Wecker. Tipp auf „%2$s“, wenn dir eine leise Mitteilung reicht.</string>
-    <string name="tutorial_step_save">Das war's. Speichere sie, und Rehminder kümmert sich um den Rest.</string>
+    <string name="tutorial_step_save">Das war's. Speichere sie, und Rehminder kümmert sich um den Rest. Nächstes Mal kannst du es auch einfach sagen oder schreiben, wenn du angemeldet bist.</string>
     <string name="tutorial_location_title">Damit es merkt, wenn du heimkommst</string>
     <string name="tutorial_location_text">Rehminder braucht deinen Standort, auch wenn die App geschlossen ist. Es prüft nur, ob du an einem deiner Orte bist, und verfolgt nicht, wo du hingehst.</string>
     <string name="tutorial_location_steps">Android fragt zweimal. Wähl zuerst „Nur während der Nutzung der App“ und dann „Immer zulassen“.</string>
@@ -298,4 +262,15 @@
     <string name="calendar_switches_hint">Neue Erinnerungen bieten Termine aus diesen Kalendern an.</string>
     <string name="calendar_channel">Kalenderänderungen</string>
     <string name="calendar_removed">Der Termin wurde aus deinem Kalender gelöscht, daher ist auch diese Erinnerung weg.</string>
+
+    <!-- The "When?" sheet -->
+    <string name="when_title">Wann?</string>
+    <string name="when_pick">Andere Zeit</string>
+    <string name="when_action">Bei der Frist</string>
+    <string name="when_nag">Bis dahin</string>
+    <string name="when_ring">Klingeln</string>
+    <string name="when_notify">Bescheid geben</string>
+    <string name="nag_chip_off">In Ruhe lassen</string>
+    <string name="nag_chip_gently">Ab und zu</string>
+    <string name="nag_chip_hard">Immer wieder</string>
 </resources>

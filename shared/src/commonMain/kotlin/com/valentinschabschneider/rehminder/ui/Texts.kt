@@ -12,6 +12,7 @@ import com.valentinschabschneider.rehminder.domain.Repeat
 import com.valentinschabschneider.rehminder.domain.repeatAnchor
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.atStartOfDayIn
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
@@ -21,7 +22,9 @@ import org.jetbrains.compose.resources.stringResource
 import rehminder.shared.generated.resources.Res
 import rehminder.shared.generated.resources.moment_date
 import rehminder.shared.generated.resources.moment_today
+import rehminder.shared.generated.resources.moment_today_all_day
 import rehminder.shared.generated.resources.moment_tomorrow
+import rehminder.shared.generated.resources.moment_tomorrow_all_day
 import rehminder.shared.generated.resources.reminder_again
 import rehminder.shared.generated.resources.reminder_arrive
 import rehminder.shared.generated.resources.reminder_from
@@ -31,17 +34,6 @@ import rehminder.shared.generated.resources.reminder_rings
 import rehminder.shared.generated.resources.reminder_trip
 import rehminder.shared.generated.resources.reminder_trip_ride
 import rehminder.shared.generated.resources.reminder_was_due
-import rehminder.shared.generated.resources.start_rel_day
-import rehminder.shared.generated.resources.start_rel_day_before
-import rehminder.shared.generated.resources.start_rel_days
-import rehminder.shared.generated.resources.start_rel_week
-import rehminder.shared.generated.resources.start_rel_weeks
-import rehminder.shared.generated.resources.start_rel_month
-import rehminder.shared.generated.resources.due_rel_day
-import rehminder.shared.generated.resources.due_rel_day_before
-import rehminder.shared.generated.resources.due_rel_days
-import rehminder.shared.generated.resources.due_rel_week
-import rehminder.shared.generated.resources.due_rel_weeks
 import rehminder.shared.generated.resources.repeat_daily
 import rehminder.shared.generated.resources.repeat_monthly
 import rehminder.shared.generated.resources.repeat_once
@@ -99,6 +91,20 @@ internal fun momentText(time: Instant, now: Instant, short: Boolean = false): St
     }
 }
 
+/**
+ * Like [momentText], for a time that something starts from. Midnight means the whole day, so it's just "tomorrow".
+ * Not for deadlines: "by tomorrow" would be a day later than tomorrow at midnight.
+ */
+@Composable
+internal fun startText(time: Instant, now: Instant, short: Boolean = false): String {
+    if (time.toLocalDateTime(TimeZone.currentSystemDefault()).time != LocalTime(0, 0)) return momentText(time, now, short)
+    return when (daysBetween(now, time)) {
+        0 -> stringResource(Res.string.moment_today_all_day)
+        1 -> stringResource(Res.string.moment_tomorrow_all_day)
+        else -> LocalDevice.current.formatDate(time)
+    }
+}
+
 private fun daysBetween(from: Instant, to: Instant): Int {
     val zone = TimeZone.currentSystemDefault()
     return from.toLocalDateTime(zone).date.daysUntil(to.toLocalDateTime(zone).date)
@@ -149,27 +155,6 @@ internal fun repeatText(repeat: Repeat?, date: LocalDate): String = when (repeat
     Frequency.Yearly -> stringResource(Res.string.repeat_yearly)
 }
 
-/** Such as "from 2 weeks before", for a start [days] before an occasion. */
-@Composable
-internal fun startBeforeText(days: Int): String = when {
-    days == 0 -> stringResource(Res.string.start_rel_day)
-    days == 1 -> stringResource(Res.string.start_rel_day_before)
-    days == 7 -> stringResource(Res.string.start_rel_week)
-    days in 28..31 -> stringResource(Res.string.start_rel_month)
-    days % 7 == 0 -> stringResource(Res.string.start_rel_weeks, (days / 7).toString())
-    else -> stringResource(Res.string.start_rel_days, days.toString())
-}
-
-/** Such as "by the day before", for a deadline [days] before an occasion. */
-@Composable
-internal fun dueBeforeText(days: Int): String = when {
-    days == 0 -> stringResource(Res.string.due_rel_day)
-    days == 1 -> stringResource(Res.string.due_rel_day_before)
-    days == 7 -> stringResource(Res.string.due_rel_week)
-    days % 7 == 0 -> stringResource(Res.string.due_rel_weeks, (days / 7).toString())
-    else -> stringResource(Res.string.due_rel_days, days.toString())
-}
-
 /** Such as "3 Mar", the date of an occasion. */
 @Composable
 internal fun occasionDateText(date: LocalDate): String {
@@ -204,7 +189,7 @@ internal fun reminderSummary(reminder: Reminder, now: Instant): String {
         parts += stringResource(text, placeName)
     }
     if (reminder.notBefore != null && reminder.notBefore > now) {
-        parts += stringResource(Res.string.reminder_from, momentText(reminder.notBefore, now))
+        parts += stringResource(Res.string.reminder_from, startText(reminder.notBefore, now))
     }
     if (reminder.deadline != null) {
         val text = when {

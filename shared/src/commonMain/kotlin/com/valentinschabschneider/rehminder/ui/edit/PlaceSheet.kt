@@ -1,46 +1,35 @@
 package com.valentinschabschneider.rehminder.ui.edit
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,13 +38,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -99,6 +86,7 @@ import rehminder.shared.generated.resources.place_search_failed
 import rehminder.shared.generated.resources.place_search_label
 import rehminder.shared.generated.resources.place_search_off
 import rehminder.shared.generated.resources.place_title
+import rehminder.shared.generated.resources.place_trip
 import rehminder.shared.generated.resources.place_use
 import rehminder.shared.generated.resources.store_option
 import rehminder.shared.generated.resources.store_option_detail
@@ -172,18 +160,20 @@ private fun ChoosePlace(viewModel: EditViewModel, draft: Reminder, onAdd: () -> 
         Icon(AppIcons.Search, contentDescription = null, Modifier.size(22.dp))
         Text(stringResource(Res.string.place_add), Modifier.padding(start = 10.dp))
     }
-    // For "Be there by", only arriving matters.
-    if (draft.place != null && draft.trip == null) {
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp)) {
-            PlaceTrigger.entries.forEachIndexed { index, trigger ->
-                SegmentedButton(
-                    selected = draft.placeTrigger == trigger,
-                    onClick = { viewModel.change { it.copy(placeTrigger = trigger) } },
-                    shape = SegmentedButtonDefaults.itemShape(index, PlaceTrigger.entries.size),
-                ) {
-                    val text = if (trigger == PlaceTrigger.Arrive) Res.string.place_arrive else Res.string.place_leave
-                    Text(stringResource(text))
+    // With one place picked, the reminder comes on arriving, on leaving, or in time to be there by a time.
+    if (draft.place != null) {
+        FlowRow(
+            Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            PlaceTrigger.entries.forEach { trigger ->
+                val text = if (trigger == PlaceTrigger.Arrive) Res.string.place_arrive else Res.string.place_leave
+                Chip(stringResource(text), draft.trip == null && draft.placeTrigger == trigger) {
+                    viewModel.change { it.copy(trip = null, placeTrigger = trigger) }
                 }
+            }
+            Chip(stringResource(Res.string.place_trip), draft.trip != null) {
+                if (draft.trip == null) viewModel.setTrip(true)
             }
         }
         Button(onClick = onClose, Modifier.fillMaxWidth().padding(horizontal = 24.dp).heightIn(min = 52.dp)) {
@@ -362,7 +352,7 @@ private fun StoreOption(store: AnyStore, selected: Boolean, enabled: Boolean = t
     Option(text, selected, detail = stringResource(Res.string.store_option_detail), enabled = enabled, onClick = onClick)
 }
 
-/** Looks like the title field on the reminder screen: tinted, with a line underneath. */
+/** Looks like the "Say or type it" field on the reminder screen. */
 @Composable
 private fun SheetField(
     value: String,
@@ -375,42 +365,18 @@ private fun SheetField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
-    val colors = MaterialTheme.colorScheme
-    val style = MaterialTheme.typography.titleMedium
-    BasicTextField(
+    OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.fillMaxWidth().semantics { if (value.isEmpty()) contentDescription = placeholder },
+        modifier = modifier.fillMaxWidth(),
         enabled = enabled,
+        placeholder = { Text(placeholder) },
+        leadingIcon = leading,
+        trailingIcon = trailing,
         singleLine = true,
-        textStyle = style.copy(color = colors.primary, fontWeight = FontWeight.Bold),
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
-        cursorBrush = SolidColor(colors.primary),
-        decorationBox = { field ->
-            Column(
-                Modifier.background(
-                    if (enabled) colors.primaryContainer else colors.surfaceContainerHigh,
-                    RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp),
-                ),
-            ) {
-                Row(
-                    Modifier.heightIn(min = 52.dp).padding(start = 12.dp, end = if (trailing == null) 12.dp else 0.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (leading != null) {
-                        CompositionLocalProvider(LocalContentColor provides colors.primary) { leading() }
-                        Spacer(Modifier.width(10.dp))
-                    }
-                    Box(Modifier.weight(1f)) {
-                        if (value.isEmpty()) Text(placeholder, style = style, color = colors.onSurfaceVariant)
-                        field()
-                    }
-                    trailing?.invoke()
-                }
-                HorizontalDivider(thickness = 2.dp, color = if (enabled) colors.primary else colors.outlineVariant)
-            }
-        },
+        shape = FieldShape,
     )
 }
 

@@ -63,7 +63,7 @@ import rehminder.shared.generated.resources.tutorial_welcome_text
 import rehminder.shared.generated.resources.tutorial_welcome_title
 
 /** The parts of the example reminder that the tutorial explains, in order. */
-enum class TutorialStep { Title, Place, Deadline, Save }
+enum class TutorialStep { Title, Place, When, Deadline, Save }
 
 /** The first screen on a new phone: what Rehminder is for, before trying it with an example. */
 @Composable

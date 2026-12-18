@@ -59,13 +59,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.valentinschabschneider.rehminder.DevicePermissions
 import com.valentinschabschneider.rehminder.domain.DeadlineAction
 import com.valentinschabschneider.rehminder.domain.Nag
-import com.valentinschabschneider.rehminder.domain.daysBefore
-import com.valentinschabschneider.rehminder.ui.dueBeforeText
-import com.valentinschabschneider.rehminder.ui.occasionDateText
-import com.valentinschabschneider.rehminder.ui.startBeforeText
-import rehminder.shared.generated.resources.occasion_add
-import rehminder.shared.generated.resources.occasion_next
-import rehminder.shared.generated.resources.occasion_sentence
 import com.valentinschabschneider.rehminder.ui.repeatDate
 import com.valentinschabschneider.rehminder.ui.repeatText
 import com.valentinschabschneider.rehminder.domain.PlaceTrigger
@@ -74,13 +67,11 @@ import com.valentinschabschneider.rehminder.parse.PlaceRequest
 import com.valentinschabschneider.rehminder.ui.AppIcons
 import com.valentinschabschneider.rehminder.ui.OpenMapButton
 import com.valentinschabschneider.rehminder.ui.momentText
+import com.valentinschabschneider.rehminder.ui.startText
 import com.valentinschabschneider.rehminder.ui.placeText
 import com.valentinschabschneider.rehminder.ui.rides
 import com.valentinschabschneider.rehminder.ui.rememberNow
 import kotlin.time.Instant
-import kotlinx.datetime.toLocalDateTime
-import kotlinx.datetime.TimeZone
-import kotlin.time.Clock
 import org.jetbrains.compose.resources.stringResource
 import rehminder.shared.generated.resources.Res
 import rehminder.shared.generated.resources.back
@@ -96,7 +87,6 @@ import rehminder.shared.generated.resources.nag_gently
 import rehminder.shared.generated.resources.nag_hard
 import rehminder.shared.generated.resources.nag_off
 import rehminder.shared.generated.resources.nag_sentence
-import rehminder.shared.generated.resources.sentence_add_deadline
 import rehminder.shared.generated.resources.sentence_anytime
 import rehminder.shared.generated.resources.sentence_anywhere
 import rehminder.shared.generated.resources.sentence_arrive
@@ -104,7 +94,6 @@ import rehminder.shared.generated.resources.sentence_by
 import rehminder.shared.generated.resources.sentence_deadline
 import rehminder.shared.generated.resources.sentence_from
 import rehminder.shared.generated.resources.sentence_leave
-import rehminder.shared.generated.resources.sentence_no_alert
 import rehminder.shared.generated.resources.sentence_notify
 import rehminder.shared.generated.resources.sentence_ring
 import rehminder.shared.generated.resources.sentence_start
@@ -114,7 +103,6 @@ import com.valentinschabschneider.rehminder.domain.MAX_NOTES_LENGTH
 import com.valentinschabschneider.rehminder.domain.TravelMode
 import com.valentinschabschneider.rehminder.domain.Trip
 import kotlin.time.Duration.Companion.minutes
-import rehminder.shared.generated.resources.trip_add
 import rehminder.shared.generated.resources.trip_buffer
 import rehminder.shared.generated.resources.trip_buffer_none
 import rehminder.shared.generated.resources.notes_hint
@@ -127,7 +115,6 @@ import rehminder.shared.generated.resources.trip_mode_transit
 import rehminder.shared.generated.resources.trip_mode_walk
 import rehminder.shared.generated.resources.trip_needs_place
 import rehminder.shared.generated.resources.trip_pick_place
-import rehminder.shared.generated.resources.trip_remove
 import rehminder.shared.generated.resources.trip_sentence
 import rehminder.shared.generated.resources.trip_there
 import rehminder.shared.generated.resources.trip_travel
@@ -147,8 +134,9 @@ import rehminder.shared.generated.resources.tutorial_step_deadline
 import rehminder.shared.generated.resources.tutorial_step_place
 import rehminder.shared.generated.resources.tutorial_step_save
 import rehminder.shared.generated.resources.tutorial_step_title
+import rehminder.shared.generated.resources.tutorial_step_when
 
-private enum class Sheet { Place, Start, Deadline, Arrive, Repeat, Occasion }
+private enum class Sheet { Place, When, Arrive }
 
 /** A permission that the tutorial explains before Android asks for it. */
 private enum class Explain { Location, Ring }
@@ -195,7 +183,11 @@ fun EditScreen(
     val homeName = stringResource(Res.string.tutorial_home)
     if (tutorial) {
         LaunchedEffect(Unit) { viewModel.startExample(exampleTitle) }
-        LaunchedEffect(draft?.hasPlace) { if (draft?.hasPlace == true && step <= TutorialStep.Place) step = TutorialStep.Deadline }
+        LaunchedEffect(draft?.hasPlace) { if (draft?.hasPlace == true && step <= TutorialStep.Place) step = TutorialStep.When }
+        // Trying out the choices can remove what a step is about.
+        val skipWhen = draft?.trip != null && step == TutorialStep.When
+        val skipDeadline = draft != null && draft.deadline == null && step == TutorialStep.Deadline
+        LaunchedEffect(skipWhen, skipDeadline) { if (skipWhen || skipDeadline) step = TutorialStep.Save }
     }
     fun openPlace() {
         // Without saved places, the tutorial goes straight to setting up home.
@@ -263,42 +255,41 @@ fun EditScreen(
                     onToggleNag = { viewModel.change { it.copy(nag = Nag.entries[(it.nag.ordinal + 1) % Nag.entries.size]) } },
                     onChangeTrip = { change -> viewModel.change { it.copy(trip = it.trip?.let(change)) } },
                 )
-                if (tutorial) {
-                    val ring = stringResource(Res.string.sentence_ring)
-                    val bubble: Pair<String, (() -> Unit)?> = when (step) {
-                        TutorialStep.Title -> stringResource(Res.string.tutorial_step_title) to { step = TutorialStep.Place }
-                        TutorialStep.Place -> stringResource(
-                            Res.string.tutorial_step_place,
-                            stringResource(Res.string.sentence_anywhere),
-                        ) to { step = TutorialStep.Deadline }
-                        TutorialStep.Deadline -> stringResource(
-                            Res.string.tutorial_step_deadline,
-                            draft.deadline?.let { stringResource(Res.string.sentence_by, momentText(it, now, short = true)) }
-                                ?: "",
-                            ring,
-                        ) to {
-                            val rings = draft.deadline != null && draft.deadlineAction == DeadlineAction.Ring
-                            if (rings && !permissions.ringOverLockScreen) {
-                                explain = Explain.Ring
-                            } else {
-                                step = TutorialStep.Save
-                            }
-                        }
-                        TutorialStep.Save -> stringResource(Res.string.tutorial_step_save) to null
-                    }
-                    CoachBubble(step, bubble.first, bubble.second, Modifier.padding(top = 24.dp))
-                }
                 Details(draft, problem, estimate, now)
                 if (!tutorial) {
-                    TextButton(
-                        onClick = { viewModel.setTrip(draft.trip == null) },
-                        modifier = Modifier.padding(top = 8.dp),
-                    ) { Text(stringResource(if (draft.trip == null) Res.string.trip_add else Res.string.trip_remove)) }
-                    if (draft.trip == null && draft.occasion == null) {
-                        TextButton(onClick = { sheet = Sheet.Occasion }) { Text(stringResource(Res.string.occasion_add)) }
-                    }
                     NotesField(draft.notes) { notes -> viewModel.change { it.copy(notes = notes) } }
                 }
+            }
+            // Stays in view, however long the sentence gets.
+            if (tutorial) {
+                val ring = stringResource(Res.string.sentence_ring)
+                val bubble: Pair<String, (() -> Unit)?> = when (step) {
+                    TutorialStep.Title -> stringResource(Res.string.tutorial_step_title) to { step = TutorialStep.Place }
+                    TutorialStep.Place -> stringResource(
+                        Res.string.tutorial_step_place,
+                        stringResource(Res.string.sentence_anywhere),
+                    ) to { step = TutorialStep.When }
+                    TutorialStep.When -> stringResource(
+                        Res.string.tutorial_step_when,
+                        draft.notBefore?.let { stringResource(Res.string.sentence_from, startText(it, now, short = true)) }
+                            ?: stringResource(Res.string.sentence_anytime),
+                    ) to { step = TutorialStep.Deadline }
+                    TutorialStep.Deadline -> stringResource(
+                        Res.string.tutorial_step_deadline,
+                        draft.deadline?.let { stringResource(Res.string.sentence_by, momentText(it, now, short = true)) }
+                            ?: "",
+                        ring,
+                    ) to {
+                        val rings = draft.deadline != null && draft.deadlineAction == DeadlineAction.Ring
+                        if (rings && !permissions.ringOverLockScreen) {
+                            explain = Explain.Ring
+                        } else {
+                            step = TutorialStep.Save
+                        }
+                    }
+                    TutorialStep.Save -> stringResource(Res.string.tutorial_step_save) to null
+                }
+                CoachBubble(step, bubble.first, bubble.second, Modifier.padding(top = 8.dp))
             }
             Button(
                 onClick = {
@@ -321,19 +312,14 @@ fun EditScreen(
                     placeQuery = null
                 },
             )
-            Sheet.Start -> TimeSheet(
+            Sheet.When -> WhenSheet(
+                draft,
                 now,
-                kind = TimeKind.Start,
-                selected = draft.notBefore,
-                onSelect = { time -> viewModel.change { it.copy(notBefore = time) } },
-                onClose = { sheet = null },
-            )
-            Sheet.Deadline -> TimeSheet(
-                now,
-                kind = TimeKind.Deadline,
-                selected = draft.deadline,
-                onSelect = { time -> viewModel.change { it.copy(deadline = time) } },
-                onClose = { sheet = null },
+                onChange = viewModel::change,
+                onClose = {
+                    sheet = null
+                    if (tutorial && step == TutorialStep.When) step = TutorialStep.Deadline
+                },
             )
             Sheet.Arrive -> TimeSheet(
                 now,
@@ -343,18 +329,6 @@ fun EditScreen(
                     if (time == null) viewModel.setTrip(false)
                     else viewModel.change { it.copy(trip = it.trip?.copy(arriveBy = time)) }
                 },
-                onClose = { sheet = null },
-            )
-            Sheet.Occasion -> OccasionSheet(
-                draft,
-                permissions,
-                onSelect = { changed -> viewModel.change { changed } },
-                onClose = { sheet = null },
-            )
-            Sheet.Repeat -> RepeatSheet(
-                draft.repeat,
-                date = draft.repeatDate() ?: Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date,
-                onSelect = { repeat -> viewModel.change { it.copy(repeat = repeat) } },
                 onClose = { sheet = null },
             )
             null -> Unit
@@ -445,52 +419,35 @@ private fun Sentence(
         draft.placeTrigger == PlaceTrigger.Leave -> stringResource(Res.string.sentence_leave, placeName)
         else -> stringResource(Res.string.sentence_arrive, placeName)
     }
-    val zone = TimeZone.currentSystemDefault()
-    val occasion = draft.occasion
-    if (occasion != null) {
-        Text(
-            fillIn(
-                stringResource(Res.string.occasion_sentence),
-                Blank(occasion.name) { onOpenSheet(Sheet.Occasion) },
-                Blank(occasionDateText(occasion.date)) { onOpenSheet(Sheet.Occasion) },
-            ),
-            Modifier.padding(top = 8.dp),
-            style = style,
-        )
-    }
-    val startBefore = draft.notBefore?.let { occasion?.daysBefore(it, zone) }
     val start = when {
-        startBefore != null -> startBeforeText(startBefore)
-        draft.notBefore != null -> stringResource(Res.string.sentence_from, momentText(draft.notBefore, now, short = true))
+        draft.notBefore != null -> stringResource(Res.string.sentence_from, startText(draft.notBefore, now, short = true))
         else -> stringResource(Res.string.sentence_anytime)
     }
     Text(
         fillIn(
             stringResource(Res.string.sentence_when),
             Blank(where) { onOpenSheet(Sheet.Place) },
-            Blank(start) { onOpenSheet(Sheet.Start) },
+            Blank(start) { onOpenSheet(Sheet.When) },
         ),
         Modifier.padding(top = 8.dp),
         style = style,
     )
 
-    val deadline = if (draft.deadline == null) {
-        fillIn("%1\$s", Blank(stringResource(Res.string.sentence_add_deadline)) { onOpenSheet(Sheet.Deadline) })
-    } else {
+    // Without a deadline the line is left out: "anytime" opens the sheet where one is added.
+    if (draft.deadline != null) {
         val action = when (draft.deadlineAction) {
             DeadlineAction.Ring -> Res.string.sentence_ring
             DeadlineAction.Notify -> Res.string.sentence_notify
         }
-        fillIn(
+        val deadline = fillIn(
             stringResource(Res.string.sentence_deadline),
-            Blank(
-                draft.occasion?.daysBefore(draft.deadline, zone)?.let { dueBeforeText(it) }
-                    ?: stringResource(Res.string.sentence_by, momentText(draft.deadline, now, short = true)),
-            ) { onOpenSheet(Sheet.Deadline) },
+            Blank(stringResource(Res.string.sentence_by, momentText(draft.deadline, now, short = true))) {
+                onOpenSheet(Sheet.When)
+            },
             Blank(stringResource(action), onToggleAction),
         )
+        Text(deadline, Modifier.padding(top = 16.dp), style = style)
     }
-    Text(deadline, Modifier.padding(top = 16.dp), style = style)
 
     if (draft.deadline != null) {
         val nag = when (draft.nag) {
@@ -505,15 +462,6 @@ private fun Sentence(
         )
     }
     RepeatSentence(draft, style, onOpenSheet)
-    if (occasion != null && draft.deadline != null) {
-        val from = draft.notBefore?.let { momentText(it, now) } ?: stringResource(Res.string.sentence_anytime)
-        Text(
-            stringResource(Res.string.occasion_next, from, momentText(draft.deadline, now)),
-            Modifier.padding(top = 12.dp),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
 }
 
 /** "Every Tuesday." Only once there's a time that the next times can be counted from. */
@@ -521,7 +469,7 @@ private fun Sentence(
 private fun RepeatSentence(draft: Reminder, style: TextStyle, onOpenSheet: (Sheet) -> Unit) {
     val date = draft.repeatDate() ?: return
     val text = repeatText(draft.repeat, date).replaceFirstChar { it.uppercase() }
-    Text(fillIn("%1\$s.", Blank(text) { onOpenSheet(Sheet.Repeat) }), Modifier.padding(top = 16.dp), style = style)
+    Text(fillIn("%1\$s.", Blank(text) { onOpenSheet(Sheet.When) }), Modifier.padding(top = 16.dp), style = style)
 }
 
 @Composable
@@ -652,11 +600,6 @@ private fun Details(draft: Reminder, problem: DraftProblem?, estimate: TripEstim
             estimateText,
             Modifier.padding(top = 16.dp),
             style = MaterialTheme.typography.titleMedium,
-        )
-        !draft.hasPlace && draft.notBefore == null && draft.deadline == null && draft.trip == null -> Text(
-            stringResource(Res.string.sentence_no_alert),
-            Modifier.padding(top = 16.dp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

@@ -99,7 +99,7 @@ internal fun TimeSheet(
     }
 }
 
-private fun suggestions(now: Instant, times: List<LocalTime>): List<Instant> {
+internal fun suggestions(now: Instant, times: List<LocalTime>): List<Instant> {
     val zone = TimeZone.currentSystemDefault()
     val today = now.toLocalDateTime(zone).date
     return listOf(today, today.plus(1, DateTimeUnit.DAY))
@@ -109,7 +109,7 @@ private fun suggestions(now: Instant, times: List<LocalTime>): List<Instant> {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DateTimePicker(initial: Instant, onSelect: (Instant) -> Unit, onClose: () -> Unit) {
+internal fun DateTimePicker(initial: Instant, onSelect: (Instant) -> Unit, onClose: () -> Unit) {
     val zone = TimeZone.currentSystemDefault()
     val start = remember { initial.toLocalDateTime(zone) }
     var pickingTime by remember { mutableStateOf(false) }

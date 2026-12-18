@@ -30,6 +30,8 @@
     <!-- Points in time, used inside other texts -->
     <string name="moment_today">today at %1$s</string>
     <string name="moment_tomorrow">tomorrow at %1$s</string>
+    <string name="moment_today_all_day">today</string>
+    <string name="moment_tomorrow_all_day">tomorrow</string>
     <string name="moment_date">%1$s at %2$s</string>
 
     <!-- What a reminder is waiting for -->
@@ -53,19 +55,17 @@
     <string name="sentence_leave">when I leave %1$s</string>
     <string name="sentence_anytime">at any time</string>
     <string name="sentence_from">from %1$s</string>
-    <string name="sentence_add_deadline">Add a deadline</string>
     <string name="sentence_deadline">If it's not done %1$s, %2$s.</string>
     <string name="sentence_by">by %1$s</string>
     <string name="sentence_ring">ring my phone</string>
     <string name="sentence_notify">notify me</string>
-    <string name="sentence_no_alert">Without a place, time or deadline, this only goes on your list.</string>
     <string name="problem_deadline_before_start">The deadline has to be after the start time.</string>
     <string name="problem_deadline_passed">This deadline has already passed.</string>
     <string name="delete_reminder_question">Delete this reminder?</string>
 
     <!-- Choosing a time -->
     <string name="time_start_title">From when?</string>
-    <string name="time_start_none">At any time</string>
+    <string name="time_start_none">Now</string>
     <string name="time_deadline_title">Done by when?</string>
     <string name="time_deadline_none">No deadline</string>
     <string name="time_pick">Pick date and time</string>
@@ -147,43 +147,6 @@
     <string name="weekday_short_5">Fri</string>
     <string name="weekday_short_6">Sat</string>
     <string name="weekday_short_7">Sun</string>
-    <string name="occasion_add">Before a date</string>
-    <string name="occasion_remove">No date</string>
-    <string name="occasion_sentence">before %1$s on %2$s.</string>
-    <string name="occasion_title">Before which date?</string>
-    <string name="occasion_from_contacts">From contacts</string>
-    <string name="occasion_change_contact">Change</string>
-    <string name="occasion_birthday">Birthday</string>
-    <string name="occasion_anniversary">Anniversary</string>
-    <string name="occasion_other">Other</string>
-    <string name="occasion_birthday_of">%1$s's birthday</string>
-    <string name="occasion_birthday_of_s">%1$s's birthday</string>
-    <string name="occasion_present">buy a present for %1$s</string>
-    <string name="occasion_name">Name</string>
-    <string name="occasion_date">Date</string>
-    <string name="occasion_pick_date">Pick a date</string>
-    <string name="occasion_repeat">Repeat</string>
-    <string name="occasion_once">Only once</string>
-    <string name="occasion_yearly">Every year</string>
-    <string name="occasion_lead">Start reminding</string>
-    <string name="occasion_due">Must be done</string>
-    <string name="lead_one_week">1 week before</string>
-    <string name="lead_two_weeks">2 weeks before</string>
-    <string name="lead_one_month">1 month before</string>
-    <string name="due_day_before">the day before</string>
-    <string name="due_on_the_day">on the day</string>
-    <string name="occasion_next">This time from %1$s, due %2$s.</string>
-    <string name="start_rel_day">from the day itself</string>
-    <string name="start_rel_day_before">from the day before</string>
-    <string name="start_rel_days">from %1$s days before</string>
-    <string name="start_rel_week">from 1 week before</string>
-    <string name="start_rel_weeks">from %1$s weeks before</string>
-    <string name="start_rel_month">from 1 month before</string>
-    <string name="due_rel_day">on the day</string>
-    <string name="due_rel_day_before">by the day before</string>
-    <string name="due_rel_days">%1$s days before</string>
-    <string name="due_rel_week">1 week before</string>
-    <string name="due_rel_weeks">%1$s weeks before</string>
     <string name="ring_again">Ring again in 10 minutes</string>
 
     <!-- Account and sync -->
@@ -217,7 +180,7 @@
     <string name="understand_sign_in">Sign in to create reminders by saying or typing them.</string>
 
     <!-- "Be there by": travel time -->
-    <string name="trip_add">Be somewhere by a time</string>
+    <string name="place_trip">There by</string>
     <string name="trip_remove">Without travel time</string>
     <string name="trip_sentence">Be at %1$s %2$s.</string>
     <string name="trip_pick_place">a place</string>
@@ -261,8 +224,9 @@
     <string name="tutorial_home">Home</string>
     <string name="tutorial_step_title">Here's an example: you're going swimming tomorrow, so the bag has to be packed tonight. Change the words if you like.</string>
     <string name="tutorial_step_place">This is the clever bit: the reminder waits until you're at the right place. Tap “%1$s” and pick your home.</string>
+    <string name="tutorial_step_when">Tap “%1$s” to set the start, the deadline and repeats, and how often I remind you until then.</string>
     <string name="tutorial_step_deadline">If it's still not done %1$s, your phone rings like an alarm. Tap “%2$s” if a quiet notification is enough.</string>
-    <string name="tutorial_step_save">That's it. Save it, and Rehminder takes it from here.</string>
+    <string name="tutorial_step_save">That's it. Save it, and Rehminder takes it from here. Next time you can also just say or type it, once you're signed in.</string>
     <string name="tutorial_location_title">To notice when you get home</string>
     <string name="tutorial_location_text">Rehminder needs your location, also while the app is closed. It only checks whether you're at one of your places and doesn't track where you go.</string>
     <string name="tutorial_location_steps">Android asks twice. Choose “While using the app” first, then “Allow all the time”.</string>
@@ -298,4 +262,15 @@
     <string name="calendar_switches_hint">New reminders offer events from these calendars.</string>
     <string name="calendar_channel">Calendar changes</string>
     <string name="calendar_removed">The event was deleted from your calendar, so this reminder is gone too.</string>
+
+    <!-- The "When?" sheet -->
+    <string name="when_title">When?</string>
+    <string name="when_pick">Other time</string>
+    <string name="when_action">At the deadline</string>
+    <string name="when_nag">Until then</string>
+    <string name="when_ring">Ring</string>
+    <string name="when_notify">Notify me</string>
+    <string name="nag_chip_off">Leave me alone</string>
+    <string name="nag_chip_gently">Now and then</string>
+    <string name="nag_chip_hard">Again and again</string>
 </resources>

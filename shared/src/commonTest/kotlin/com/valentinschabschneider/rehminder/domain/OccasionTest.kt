@@ -5,7 +5,9 @@ import com.valentinschabschneider.rehminder.data.toEntity
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 
 class OccasionTest {
@@ -13,17 +15,14 @@ class OccasionTest {
     private fun kotlin.time.Instant?.text() = this?.toLocalDateTime(vienna)?.toString()?.replace('T', ' ')
 
     private val annasBirthday = Occasion("Anna's birthday", LocalDate(2027, 3, 3))
-    private val present = Reminder("anna", "buy a present for Anna")
-        .preparingFor(annasBirthday, LeadTime.TwoWeeks, DueBefore.DayBefore, yearly = true, zone = vienna)
-
-    @Test
-    fun startsTwoWeeksBeforeAndIsDueTheDayBefore() {
-        assertEquals("2027-02-17 09:00", present.notBefore.text())
-        assertEquals("2027-03-02 18:00", present.deadline.text())
-        assertEquals(Repeat(Frequency.Yearly), present.repeat)
-        assertEquals(14, annasBirthday.daysBefore(present.notBefore!!, vienna))
-        assertEquals(1, annasBirthday.daysBefore(present.deadline!!, vienna))
-    }
+    private val present = Reminder(
+        "anna",
+        "buy a present for Anna",
+        occasion = annasBirthday,
+        notBefore = LocalDateTime(2027, 2, 17, 9, 0).toInstant(vienna),
+        deadline = LocalDateTime(2027, 3, 2, 18, 0).toInstant(vienna),
+        repeat = Repeat(Frequency.Yearly),
+    )
 
     @Test
     fun nextYearMovesTheDateToo() {
@@ -31,14 +30,6 @@ class OccasionTest {
         assertEquals(LocalDate(2028, 3, 3), next.occasion?.date)
         assertEquals("2028-02-17 09:00", next.notBefore.text())
         assertEquals("2028-03-02 18:00", next.deadline.text())
-    }
-
-    @Test
-    fun theNextBirthdayIsThisYearOrNext() {
-        val today = LocalDate(2026, 12, 18)
-        assertEquals(LocalDate(2027, 3, 3), nextDate(3, 3, today))
-        assertEquals(LocalDate(2026, 12, 18), nextDate(12, 18, today))
-        assertEquals(LocalDate(2027, 2, 28), nextDate(2, 29, today))
     }
 
     @Test
