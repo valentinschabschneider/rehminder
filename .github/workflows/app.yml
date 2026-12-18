@@ -1,0 +1,37 @@
+# Runs the unit tests of the shared code and Android lint. Needs no secrets: without a Places key,
+# the app builds with the place search turned off.
+name: App
+
+on:
+  push:
+    branches: [main]
+    paths: ["shared/**", "androidApp/**", "gradle/**", "gradlew", "*.gradle.kts", "gradle.properties", ".github/workflows/app.yml"]
+  pull_request:
+    paths: ["shared/**", "androidApp/**", "gradle/**", "gradlew", "*.gradle.kts", "gradle.properties", ".github/workflows/app.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+      - run: ./gradlew :shared:testAndroidHostTest
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+      - run: ./gradlew :androidApp:lintDebug
