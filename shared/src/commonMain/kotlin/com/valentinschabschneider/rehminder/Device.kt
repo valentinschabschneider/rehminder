@@ -13,6 +13,9 @@ interface Device {
     /** A short date with the weekday, such as "Sat, Dec 19". */
     fun formatDate(time: Instant): String
 
+    /** Such as "3 Mar", without the weekday and the time. */
+    fun formatDay(time: Instant): String
+
     /** Opens the place in the phone's map app, which also offers navigation. */
     fun mapUri(place: Place): String
 
@@ -40,7 +43,13 @@ interface DevicePermissions {
     fun turnOnLocation()
     fun requestRingOverLockScreen()
     fun requestCalendar(onResult: (Boolean) -> Unit = {})
+
+    /** Lets the user pick someone from the phone's contacts. Null when they cancel. */
+    fun pickContact(onResult: (PickedContact?) -> Unit)
 }
+
+/** Someone from the contacts. The birthday is only known when the contacts may be read and it's saved there. */
+data class PickedContact(val name: String, val birthdayMonth: Int? = null, val birthdayDay: Int? = null)
 
 /** Small settings that stay on this phone and are never synced. */
 interface Preferences {

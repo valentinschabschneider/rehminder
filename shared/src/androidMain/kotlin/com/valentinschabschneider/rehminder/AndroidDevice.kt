@@ -32,6 +32,12 @@ class AndroidDevice(private val context: Context) : Device {
         DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_ALL,
     )
 
+    override fun formatDay(time: Instant): String = DateUtils.formatDateTime(
+        context,
+        time.toEpochMilliseconds(),
+        DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_NO_YEAR or DateUtils.FORMAT_ABBREV_MONTH,
+    )
+
     override fun mapUri(place: Place): String = place.googleMapsUrl() ?: run {
         // Without a Google place ID, only the coordinates are reliable. A name like "Home" would find a store.
         val position = "${place.location.latitude},${place.location.longitude}"

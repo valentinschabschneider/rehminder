@@ -85,6 +85,8 @@ data class Reminder(
     val nag: Nag = Nag.Gently,
     /** Comes back on a schedule. Needs a time: a start, a deadline or a trip. */
     val repeat: Repeat? = null,
+    /** The date this reminder gets ready for, such as a birthday. */
+    val occasion: Occasion? = null,
 ) {
     val isDone get() = completedAt != null
 

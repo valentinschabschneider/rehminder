@@ -23,6 +23,8 @@
 
     <!-- Offering calendar events as reminders, and following them when they move. Read only. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <!-- Only for the birthday of a contact that the user picks. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
 
     <queries>
         <intent>

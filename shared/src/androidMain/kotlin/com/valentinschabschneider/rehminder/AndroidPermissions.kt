@@ -5,6 +5,10 @@ import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.Manifest.permission.POST_NOTIFICATIONS
 import android.Manifest.permission.READ_CALENDAR
+import android.Manifest.permission.READ_CONTACTS
+import android.net.Uri
+import android.provider.ContactsContract
+import androidx.activity.result.contract.ActivityResultContracts.PickContact
 import android.annotation.SuppressLint
 import android.app.NotificationManager
 import android.content.Intent
@@ -61,6 +65,11 @@ class AndroidPermissions(private val activity: ComponentActivity) : DevicePermis
 
     private val turnOnLauncher = activity.registerForActivityResult(StartIntentSenderForResult()) { refresh() }
 
+    private var onContact: (PickedContact?) -> Unit = {}
+    private val contactLauncher = activity.registerForActivityResult(PickContact()) { uri ->
+        onContact(uri?.let(::readContact))
+    }
+
     fun refresh() {
         notifications = notificationManager.areNotificationsEnabled()
         location = isGranted(ACCESS_FINE_LOCATION)
@@ -105,6 +114,36 @@ class AndroidPermissions(private val activity: ComponentActivity) : DevicePermis
 
     override fun requestCalendar(onResult: (Boolean) -> Unit) = request(READ_CALENDAR, onResult = onResult)
 
+    override fun pickContact(onResult: (PickedContact?) -> Unit) {
+        onContact = onResult
+        // The birthday needs the contacts permission. Without it, the name still comes from the picked contact.
+        if (isGranted(READ_CONTACTS)) contactLauncher.launch(null)
+        else request(READ_CONTACTS) { contactLauncher.launch(null) }
+    }
+
+    private fun readContact(uri: Uri): PickedContact? {
+        val resolver = activity.contentResolver
+        val columns = arrayOf(ContactsContract.Contacts._ID, ContactsContract.Contacts.DISPLAY_NAME)
+        val (id, name) = resolver.query(uri, columns, null, null, null)?.use { cursor ->
+            if (!cursor.moveToFirst()) null else cursor.getLong(0) to cursor.getString(1)
+        } ?: return null
+        if (!isGranted(READ_CONTACTS)) return PickedContact(name.orEmpty())
+        val birthday = resolver.query(
+            ContactsContract.Data.CONTENT_URI,
+            arrayOf(ContactsContract.CommonDataKinds.Event.START_DATE),
+            "${ContactsContract.Data.CONTACT_ID} = ? AND ${ContactsContract.Data.MIMETYPE} = ? AND " +
+                "${ContactsContract.CommonDataKinds.Event.TYPE} = ?",
+            arrayOf(
+                id.toString(),
+                ContactsContract.CommonDataKinds.Event.CONTENT_ITEM_TYPE,
+                ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY.toString(),
+            ),
+            null,
+        )?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+        val (month, day) = parseBirthday(birthday) ?: (null to null)
+        return PickedContact(name.orEmpty(), month, day)
+    }
+
     private fun request(vararg permissions: String, onResult: (Boolean) -> Unit = {}) {
         this.onResult = onResult
         couldExplain = activity.shouldShowRequestPermissionRationale(permissions.first())
@@ -117,4 +156,10 @@ class AndroidPermissions(private val activity: ComponentActivity) : DevicePermis
         activity.startActivity(Intent(action, "package:${activity.packageName}".toUri()))
 
     private fun isGranted(permission: String) = activity.checkSelfPermission(permission) == PERMISSION_GRANTED
+}
+
+/** Contacts store birthdays as "1990-03-03", or "--03-03" without the year. */
+internal fun parseBirthday(stored: String?): Pair<Int, Int>? {
+    val match = stored?.let { Regex("""(?:\d{4}|-)-(\d{2})-(\d{2})""").find(it) } ?: return null
+    return match.groupValues[1].toInt() to match.groupValues[2].toInt()
 }

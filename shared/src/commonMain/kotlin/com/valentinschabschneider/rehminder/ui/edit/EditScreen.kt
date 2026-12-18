@@ -59,6 +59,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.valentinschabschneider.rehminder.DevicePermissions
 import com.valentinschabschneider.rehminder.domain.DeadlineAction
 import com.valentinschabschneider.rehminder.domain.Nag
+import com.valentinschabschneider.rehminder.domain.daysBefore
+import com.valentinschabschneider.rehminder.ui.dueBeforeText
+import com.valentinschabschneider.rehminder.ui.occasionDateText
+import com.valentinschabschneider.rehminder.ui.startBeforeText
+import rehminder.shared.generated.resources.occasion_add
+import rehminder.shared.generated.resources.occasion_next
+import rehminder.shared.generated.resources.occasion_sentence
 import com.valentinschabschneider.rehminder.ui.repeatDate
 import com.valentinschabschneider.rehminder.ui.repeatText
 import com.valentinschabschneider.rehminder.domain.PlaceTrigger
@@ -141,7 +148,7 @@ import rehminder.shared.generated.resources.tutorial_step_place
 import rehminder.shared.generated.resources.tutorial_step_save
 import rehminder.shared.generated.resources.tutorial_step_title
 
-private enum class Sheet { Place, Start, Deadline, Arrive, Repeat }
+private enum class Sheet { Place, Start, Deadline, Arrive, Repeat, Occasion }
 
 /** A permission that the tutorial explains before Android asks for it. */
 private enum class Explain { Location, Ring }
@@ -287,6 +294,9 @@ fun EditScreen(
                         onClick = { viewModel.setTrip(draft.trip == null) },
                         modifier = Modifier.padding(top = 8.dp),
                     ) { Text(stringResource(if (draft.trip == null) Res.string.trip_add else Res.string.trip_remove)) }
+                    if (draft.trip == null && draft.occasion == null) {
+                        TextButton(onClick = { sheet = Sheet.Occasion }) { Text(stringResource(Res.string.occasion_add)) }
+                    }
                     NotesField(draft.notes) { notes -> viewModel.change { it.copy(notes = notes) } }
                 }
             }
@@ -333,6 +343,12 @@ fun EditScreen(
                     if (time == null) viewModel.setTrip(false)
                     else viewModel.change { it.copy(trip = it.trip?.copy(arriveBy = time)) }
                 },
+                onClose = { sheet = null },
+            )
+            Sheet.Occasion -> OccasionSheet(
+                draft,
+                permissions,
+                onSelect = { changed -> viewModel.change { changed } },
                 onClose = { sheet = null },
             )
             Sheet.Repeat -> RepeatSheet(
@@ -429,8 +445,25 @@ private fun Sentence(
         draft.placeTrigger == PlaceTrigger.Leave -> stringResource(Res.string.sentence_leave, placeName)
         else -> stringResource(Res.string.sentence_arrive, placeName)
     }
-    val start = draft.notBefore?.let { stringResource(Res.string.sentence_from, momentText(it, now, short = true)) }
-        ?: stringResource(Res.string.sentence_anytime)
+    val zone = TimeZone.currentSystemDefault()
+    val occasion = draft.occasion
+    if (occasion != null) {
+        Text(
+            fillIn(
+                stringResource(Res.string.occasion_sentence),
+                Blank(occasion.name) { onOpenSheet(Sheet.Occasion) },
+                Blank(occasionDateText(occasion.date)) { onOpenSheet(Sheet.Occasion) },
+            ),
+            Modifier.padding(top = 8.dp),
+            style = style,
+        )
+    }
+    val startBefore = draft.notBefore?.let { occasion?.daysBefore(it, zone) }
+    val start = when {
+        startBefore != null -> startBeforeText(startBefore)
+        draft.notBefore != null -> stringResource(Res.string.sentence_from, momentText(draft.notBefore, now, short = true))
+        else -> stringResource(Res.string.sentence_anytime)
+    }
     Text(
         fillIn(
             stringResource(Res.string.sentence_when),
@@ -450,9 +483,10 @@ private fun Sentence(
         }
         fillIn(
             stringResource(Res.string.sentence_deadline),
-            Blank(stringResource(Res.string.sentence_by, momentText(draft.deadline, now, short = true))) {
-                onOpenSheet(Sheet.Deadline)
-            },
+            Blank(
+                draft.occasion?.daysBefore(draft.deadline, zone)?.let { dueBeforeText(it) }
+                    ?: stringResource(Res.string.sentence_by, momentText(draft.deadline, now, short = true)),
+            ) { onOpenSheet(Sheet.Deadline) },
             Blank(stringResource(action), onToggleAction),
         )
     }
@@ -471,6 +505,15 @@ private fun Sentence(
         )
     }
     RepeatSentence(draft, style, onOpenSheet)
+    if (occasion != null && draft.deadline != null) {
+        val from = draft.notBefore?.let { momentText(it, now) } ?: stringResource(Res.string.sentence_anytime)
+        Text(
+            stringResource(Res.string.occasion_next, from, momentText(draft.deadline, now)),
+            Modifier.padding(top = 12.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 /** "Every Tuesday." Only once there's a time that the next times can be counted from. */

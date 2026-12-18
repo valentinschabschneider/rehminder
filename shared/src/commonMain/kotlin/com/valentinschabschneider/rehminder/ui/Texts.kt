@@ -12,6 +12,7 @@ import com.valentinschabschneider.rehminder.domain.Repeat
 import com.valentinschabschneider.rehminder.domain.repeatAnchor
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.atStartOfDayIn
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
@@ -30,6 +31,17 @@ import rehminder.shared.generated.resources.reminder_rings
 import rehminder.shared.generated.resources.reminder_trip
 import rehminder.shared.generated.resources.reminder_trip_ride
 import rehminder.shared.generated.resources.reminder_was_due
+import rehminder.shared.generated.resources.start_rel_day
+import rehminder.shared.generated.resources.start_rel_day_before
+import rehminder.shared.generated.resources.start_rel_days
+import rehminder.shared.generated.resources.start_rel_week
+import rehminder.shared.generated.resources.start_rel_weeks
+import rehminder.shared.generated.resources.start_rel_month
+import rehminder.shared.generated.resources.due_rel_day
+import rehminder.shared.generated.resources.due_rel_day_before
+import rehminder.shared.generated.resources.due_rel_days
+import rehminder.shared.generated.resources.due_rel_week
+import rehminder.shared.generated.resources.due_rel_weeks
 import rehminder.shared.generated.resources.repeat_daily
 import rehminder.shared.generated.resources.repeat_monthly
 import rehminder.shared.generated.resources.repeat_once
@@ -137,6 +149,34 @@ internal fun repeatText(repeat: Repeat?, date: LocalDate): String = when (repeat
     Frequency.Yearly -> stringResource(Res.string.repeat_yearly)
 }
 
+/** Such as "from 2 weeks before", for a start [days] before an occasion. */
+@Composable
+internal fun startBeforeText(days: Int): String = when {
+    days == 0 -> stringResource(Res.string.start_rel_day)
+    days == 1 -> stringResource(Res.string.start_rel_day_before)
+    days == 7 -> stringResource(Res.string.start_rel_week)
+    days in 28..31 -> stringResource(Res.string.start_rel_month)
+    days % 7 == 0 -> stringResource(Res.string.start_rel_weeks, (days / 7).toString())
+    else -> stringResource(Res.string.start_rel_days, days.toString())
+}
+
+/** Such as "by the day before", for a deadline [days] before an occasion. */
+@Composable
+internal fun dueBeforeText(days: Int): String = when {
+    days == 0 -> stringResource(Res.string.due_rel_day)
+    days == 1 -> stringResource(Res.string.due_rel_day_before)
+    days == 7 -> stringResource(Res.string.due_rel_week)
+    days % 7 == 0 -> stringResource(Res.string.due_rel_weeks, (days / 7).toString())
+    else -> stringResource(Res.string.due_rel_days, days.toString())
+}
+
+/** Such as "3 Mar", the date of an occasion. */
+@Composable
+internal fun occasionDateText(date: LocalDate): String {
+    val zone = TimeZone.currentSystemDefault()
+    return LocalDevice.current.formatDay(date.atStartOfDayIn(zone))
+}
+
 /** The day of the reminder's time, which a weekly repeat keeps. */
 internal fun Reminder.repeatDate(): LocalDate? =
     repeatAnchor?.toLocalDateTime(TimeZone.currentSystemDefault())?.date
@@ -176,5 +216,6 @@ internal fun reminderSummary(reminder: Reminder, now: Instant): String {
     }
     val date = reminder.repeatDate()
     if (reminder.repeat != null && date != null) parts += repeatText(reminder.repeat, date)
+    reminder.occasion?.let { parts += "${it.name} ${occasionDateText(it.date)}" }
     return parts.joinToString(" · ")
 }

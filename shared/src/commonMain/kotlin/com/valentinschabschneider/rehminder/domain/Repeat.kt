@@ -64,6 +64,7 @@ private fun Reminder.later(repeat: Repeat, anchor: Instant, k: Int, zone: TimeZo
         notBefore = notBefore?.shifted(period, zone),
         deadline = deadline?.shifted(period, zone),
         trip = trip?.let { it.copy(arriveBy = it.arriveBy.shifted(period, zone)) },
+        occasion = occasion?.let { it.copy(date = it.date.plus(period)) },
         completedAt = null,
         alerts = AlertState(),
     )

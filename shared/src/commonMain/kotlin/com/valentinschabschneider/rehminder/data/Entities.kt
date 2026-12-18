@@ -79,4 +79,7 @@ data class ReminderEntity(
     @ColumnInfo(name = "warned_at") val warnedAt: Long? = null,
     /** Such as "weekly:TUESDAY". Null when it doesn't repeat. */
     val repeats: String? = null,
+    // "Anna's birthday" on "2027-03-03". Both are set, or neither.
+    @ColumnInfo(name = "occasion_name") val occasionName: String? = null,
+    @ColumnInfo(name = "occasion_date") val occasionDate: String? = null,
 )

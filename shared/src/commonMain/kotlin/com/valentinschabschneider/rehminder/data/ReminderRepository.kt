@@ -9,6 +9,8 @@ import com.valentinschabschneider.rehminder.domain.StoreKind
 import com.valentinschabschneider.rehminder.domain.DeadlineAction
 import com.valentinschabschneider.rehminder.domain.GeoPoint
 import com.valentinschabschneider.rehminder.domain.Nag
+import com.valentinschabschneider.rehminder.domain.Occasion
+import kotlinx.datetime.LocalDate
 import com.valentinschabschneider.rehminder.domain.Place
 import com.valentinschabschneider.rehminder.domain.PlaceTrigger
 import com.valentinschabschneider.rehminder.domain.Reminder
@@ -142,7 +144,13 @@ internal fun ReminderEntity.toDomain(place: Place?) = Reminder(
     linkedEvent = linkedEvent(),
     nag = Nag.entries.find { it.storedName == nag } ?: Nag.Gently,
     repeat = Repeat.parse(repeats),
+    occasion = occasion(),
 )
+
+private fun ReminderEntity.occasion(): Occasion? {
+    val date = occasionDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return null
+    return Occasion(occasionName ?: return null, date)
+}
 
 private fun ReminderEntity.anyStore(): AnyStore? {
     val query = storeQuery ?: return null
@@ -205,6 +213,8 @@ internal fun Reminder.toEntity(createdAt: Long, updatedAt: Long) = ReminderEntit
     calendarSeenBegin = linkedEvent?.seenBegin?.toEpochMilliseconds(),
     nag = nag.storedName,
     repeats = repeat?.storedName,
+    occasionName = occasion?.name,
+    occasionDate = occasion?.date?.toString(),
     shownAt = alerts.shownAt?.toEpochMilliseconds(),
     warnedAt = alerts.warnedAt?.toEpochMilliseconds(),
 )

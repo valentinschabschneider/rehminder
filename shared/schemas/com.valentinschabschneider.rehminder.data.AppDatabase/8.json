@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 8,
-    "identityHash": "55e5f53f3c6da2e0a78f9feb673d9722",
+    "identityHash": "db552a82362e7f85a2b13ed0e776bd16",
     "entities": [
       {
         "tableName": "places",
@@ -93,7 +93,7 @@
       },
       {
         "tableName": "reminders",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `title` TEXT NOT NULL, `notes` TEXT NOT NULL, `not_before` INTEGER, `place_id` TEXT, `place_trigger` TEXT, `deadline` INTEGER, `deadline_action` TEXT NOT NULL, `completed_at` INTEGER, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `deleted_at` INTEGER, `needs_sync` INTEGER NOT NULL, `started_at` INTEGER, `deadline_alerted_at` INTEGER, `snoozed_until` INTEGER, `arrive_by` INTEGER, `travel_mode` TEXT, `travel_buffer_min` INTEGER, `leave_at` INTEGER, `trip_checked_at` INTEGER, `store_kind` TEXT, `store_query` TEXT, `calendar_event_id` INTEGER, `calendar_original_begin` INTEGER, `calendar_seen_begin` INTEGER, `nag` TEXT NOT NULL DEFAULT 'gently', `shown_at` INTEGER, `warned_at` INTEGER, `repeats` TEXT, PRIMARY KEY(`id`), FOREIGN KEY(`place_id`) REFERENCES `places`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `title` TEXT NOT NULL, `notes` TEXT NOT NULL, `not_before` INTEGER, `place_id` TEXT, `place_trigger` TEXT, `deadline` INTEGER, `deadline_action` TEXT NOT NULL, `completed_at` INTEGER, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `deleted_at` INTEGER, `needs_sync` INTEGER NOT NULL, `started_at` INTEGER, `deadline_alerted_at` INTEGER, `snoozed_until` INTEGER, `arrive_by` INTEGER, `travel_mode` TEXT, `travel_buffer_min` INTEGER, `leave_at` INTEGER, `trip_checked_at` INTEGER, `store_kind` TEXT, `store_query` TEXT, `calendar_event_id` INTEGER, `calendar_original_begin` INTEGER, `calendar_seen_begin` INTEGER, `nag` TEXT NOT NULL DEFAULT 'gently', `shown_at` INTEGER, `warned_at` INTEGER, `repeats` TEXT, `occasion_name` TEXT, `occasion_date` TEXT, PRIMARY KEY(`id`), FOREIGN KEY(`place_id`) REFERENCES `places`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
         "fields": [
           {
             "fieldPath": "id",
@@ -253,6 +253,16 @@
             "fieldPath": "repeats",
             "columnName": "repeats",
             "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "occasionName",
+            "columnName": "occasion_name",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "occasionDate",
+            "columnName": "occasion_date",
+            "affinity": "TEXT"
           }
         ],
         "primaryKey": {
@@ -317,7 +327,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '55e5f53f3c6da2e0a78f9feb673d9722')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'db552a82362e7f85a2b13ed0e776bd16')"
     ]
   }
 }
