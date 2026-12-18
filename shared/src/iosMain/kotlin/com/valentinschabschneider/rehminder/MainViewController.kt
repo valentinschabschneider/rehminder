@@ -2,8 +2,14 @@ package com.valentinschabschneider.rehminder
 
 import androidx.compose.ui.window.ComposeUIViewController
 import com.valentinschabschneider.rehminder.account.GoogleSignIn
+import com.valentinschabschneider.rehminder.calendar.CalendarEvent
+import com.valentinschabschneider.rehminder.calendar.CalendarInfo
+import com.valentinschabschneider.rehminder.calendar.Calendars
+import com.valentinschabschneider.rehminder.calendar.EventLink
+import com.valentinschabschneider.rehminder.calendar.EventLookup
 import com.valentinschabschneider.rehminder.domain.Alert
 import com.valentinschabschneider.rehminder.domain.AlertPlatform
+import com.valentinschabschneider.rehminder.domain.DEFAULT_DAILY_SUMMARY_TIME
 import com.valentinschabschneider.rehminder.domain.GeoPoint
 import com.valentinschabschneider.rehminder.domain.Place
 import com.valentinschabschneider.rehminder.domain.Reminder
@@ -21,6 +27,7 @@ import platform.Foundation.currentLocale
 import platform.Foundation.dateWithTimeIntervalSince1970
 import platform.UIKit.UIViewController
 import kotlin.time.Instant
+import kotlinx.datetime.LocalTime
 
 private val container by lazy {
     AppContainer(
@@ -30,6 +37,9 @@ private val container by lazy {
         placeSearch = NoPlaceSearch,
         travelTimes = NoTravelTimes,
         preferences = UserDefaultsPreferences,
+        dailySummaryAlarm = { },
+        calendars = NoCalendars,
+        eventNotices = { },
     )
 }
 
@@ -61,17 +71,26 @@ private object NoTravelTimes : TravelTimes {
         null
 }
 
+private object NoCalendars : Calendars {
+    override val isAllowed = false
+    override suspend fun calendars(): List<CalendarInfo> = emptyList()
+    override suspend fun upcoming(from: Instant, until: Instant, hidden: Set<String>): List<CalendarEvent> = emptyList()
+    override suspend fun find(link: EventLink): EventLookup = EventLookup.Unknown
+}
+
 private object NoPermissions : DevicePermissions {
     override val notifications = false
     override val location = false
     override val backgroundLocation = false
     override val locationTurnedOn = false
     override val ringOverLockScreen = false
+    override val calendar = false
     override fun requestNotifications() {}
     override fun requestLocation(onResult: (Boolean) -> Unit) = onResult(false)
     override fun requestBackgroundLocation() {}
     override fun turnOnLocation() {}
     override fun requestRingOverLockScreen() {}
+    override fun requestCalendar(onResult: (Boolean) -> Unit) = onResult(false)
 }
 
 private object UserDefaultsPreferences : Preferences {
@@ -79,6 +98,15 @@ private object UserDefaultsPreferences : Preferences {
     override var tutorialDone: Boolean
         get() = defaults.boolForKey("tutorialDone")
         set(value) = defaults.setBool(value, "tutorialDone")
+    override var dailySummaryEnabled: Boolean
+        get() = defaults.boolForKey("dailySummary")
+        set(value) = defaults.setBool(value, "dailySummary")
+    override var dailySummaryTime: LocalTime
+        get() = defaults.stringForKey("dailySummaryTime")?.let(LocalTime::parse) ?: DEFAULT_DAILY_SUMMARY_TIME
+        set(value) = defaults.setObject(value.toString(), "dailySummaryTime")
+    override var hiddenCalendars: Set<String>
+        get() = defaults.stringArrayForKey("hiddenCalendars").orEmpty().filterIsInstance<String>().toSet()
+        set(value) = defaults.setObject(value.toList(), "hiddenCalendars")
 }
 
 private object IosDevice : Device {
@@ -91,10 +119,16 @@ private object IosDevice : Device {
         setLocalizedDateFormatFromTemplate("EEEMMMd")
     }
 
+    private val dayFormatter = NSDateFormatter().apply {
+        locale = NSLocale.currentLocale
+        setLocalizedDateFormatFromTemplate("MMMd")
+    }
+
     private fun Instant.toNSDate() = NSDate.dateWithTimeIntervalSince1970(toEpochMilliseconds() / 1000.0)
 
     override fun formatTime(time: Instant): String = timeFormatter.stringFromDate(time.toNSDate())
     override fun formatDate(time: Instant): String = dateFormatter.stringFromDate(time.toNSDate())
+    override fun formatDay(time: Instant): String = dayFormatter.stringFromDate(time.toNSDate())
 
     override fun mapUri(place: Place): String {
         val components = NSURLComponents(string = "https://maps.apple.com/")
