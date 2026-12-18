@@ -26,8 +26,8 @@ android {
         applicationId = "com.valentinschabschneider.rehminder"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 6
-        versionName = "0.5.1"
+        versionCode = 7
+        versionName = "0.5.2"
         buildConfigField("String", "PLACES_API_KEY", "\"$placesApiKey\"")
     }
 
