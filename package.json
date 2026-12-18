@@ -11,7 +11,7 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",
-    "db:lint": "supabase db lint --schema public --level warning --fail-on warning"
+    "db:lint": "supabase db lint --schema public,private --level warning --fail-on warning"
   },
   "devDependencies": {
     "supabase": "^3.7.0"

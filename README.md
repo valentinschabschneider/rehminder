@@ -9,16 +9,20 @@ The app works without an account, and everything then stays on the phone. Signin
 ## What works
 
 - **Fill in a sentence** to create a reminder: what, where, from when and until when
-- **Deadlines that ring** over the lock screen, or only notify ([#3](https://github.com/valentinschabschneider/rehminder/issues/3))
+- **Deadlines that ring** over the lock screen, or only notify, with nudges that come more often as the deadline gets closer ([#3](https://github.com/valentinschabschneider/rehminder/issues/3))
+- **Repeats:** daily, on weekdays you pick, monthly or yearly ([#11](https://github.com/valentinschabschneider/rehminder/issues/11)), also for birthdays ([#4](https://github.com/valentinschabschneider/rehminder/issues/4))
 - **Places:** search for a store or address, use it once or save it, get reminded when you arrive or leave ([#1](https://github.com/valentinschabschneider/rehminder/issues/1)), and open the place in the phone's map app
+- **Any store of a kind,** such as any BILLA or any supermarket ([#5](https://github.com/valentinschabschneider/rehminder/issues/5))
+- **Leaving on time:** say when you have to be somewhere, and the app works out when to leave ([#6](https://github.com/valentinschabschneider/rehminder/issues/6))
+- **Voice and free text:** say or type a sentence to fill in a reminder, when signed in ([#7](https://github.com/valentinschabschneider/rehminder/issues/7))
+- **Calendar events** as reminders that follow when the event moves ([#2](https://github.com/valentinschabschneider/rehminder/issues/2))
+- **Notes** with tappable links ([#9](https://github.com/valentinschabschneider/rehminder/issues/9)) and an optional daily summary ([#13](https://github.com/valentinschabschneider/rehminder/issues/13))
 - **Optional sign-in with Google** to sync reminders between phones
 - **English and German**, light and dark
 
 ## Planned
 
-- Any store of a kind, such as every supermarket ([#5](https://github.com/valentinschabschneider/rehminder/issues/5))
-- Birthdays ([#4](https://github.com/valentinschabschneider/rehminder/issues/4)), calendar ([#2](https://github.com/valentinschabschneider/rehminder/issues/2)) and leaving on time ([#6](https://github.com/valentinschabschneider/rehminder/issues/6))
-- Voice and free-text input ([#7](https://github.com/valentinschabschneider/rehminder/issues/7))
+- Creating and managing reminders through Gemini ([#8](https://github.com/valentinschabschneider/rehminder/issues/8))
 - Alarms, notifications, places and sign-in on iOS
 
 ## How reminding works
@@ -33,6 +37,10 @@ The phone's database stays the source of truth. Every change is saved there firs
 
 It syncs a few seconds after each change, when the app opens, every hour through `SyncWorker` and once the phone is back online after a failure. Signing out uploads what is left and then removes the account's reminders from the phone.
 
+A repeating reminder is stored with its time zone, so "every day at 7" stays at 7 local time when you travel or the clocks change. Each phone works out the next time itself.
+
+The server blanks the content of a deleted reminder or place right away, and a daily job removes the row 90 days later. Done reminders stay. The database function `delete_account` deletes the signed-in user's account and everything stored with it.
+
 ## Project structure
 
 | Folder | Content |
@@ -40,7 +48,7 @@ It syncs a few seconds after each change, when the app opens, every hour through
 | `shared` | Screens, rules, database and translations for Android and iOS (Kotlin Multiplatform, Compose Multiplatform, Room) |
 | `androidApp` | The Android app around the shared code |
 | `iosApp` | The Xcode project for the iOS app around the shared code |
-| `supabase` | Database migrations, access rules and their tests |
+| `supabase` | Database migrations, access rules, the `parse-reminder` function and their tests |
 
 ## Run the app
 
@@ -104,19 +112,29 @@ Run the tests and Android lint:
 
 ## Run Supabase locally
 
-You need Docker and Node.js. The app does not use Supabase yet.
+You need Docker and Node.js 22.18 or newer. The app itself uses the hosted project.
 
 ```shell
 npm install
 npm run db:start
 npm run db:test
+npm run db:lint
+npm run fn:test
 ```
 
 Supabase Studio then runs at http://127.0.0.1:54323. `npm run db:reset` rebuilds the local database from the migrations, and `npm run db:stop` stops everything.
 
-Every table needs row level security, policies and explicit grants, because new tables are not exposed through the API by default. Add a test for them in `supabase/tests/database`.
+Every table in `public` needs row level security, policies and explicit grants, because new tables are not exposed through the API by default. What the API must not reach goes into the `private` schema. Add a test for them in `supabase/tests/database`.
 
 Migrations reach the hosted project through GitHub Actions (`.github/workflows/database.yml`): every push that touches `supabase/` runs the tests and the linter on a fresh local database, and a push to `main` then applies the new migrations. It needs the repository secrets `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD`. Phones update later than the database, so a migration must keep working with the app that is already installed: add columns, don't rename or drop them.
+
+The function `parse-reminder`, which turns a sentence into a reminder with Gemini, is not deployed automatically. It allows 50 calls per user and day, which it counts in the database, so deploy it after the migration has been applied:
+
+```shell
+npx supabase functions deploy parse-reminder --remote=lfbkfasvzpgafbwxsrfc
+```
+
+The unit tests and Android lint also run in GitHub Actions (`.github/workflows/app.yml`) when app code changes, for pull requests and on `main`.
 
 Pushing a version tag such as `v0.5.0` builds the signed app in GitHub Actions (`.github/workflows/release.yml`) and publishes a GitHub release with `rehminder-0.5.0.apk`. The tag must match `versionName`, and an annotated tag's message (`git tag -a v0.5.0 -m "..."`) becomes the release notes. It needs the repository secrets `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD` and `PLACES_API_KEY`.
 

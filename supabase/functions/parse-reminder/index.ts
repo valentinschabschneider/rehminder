@@ -33,6 +33,18 @@ Deno.serve(async (req) => {
   const apiKey = Deno.env.get("GEMINI_API_KEY");
   if (!apiKey) return json({ error: "Not configured" }, 503);
 
+  // Counted as the user, so nobody can use up the calls of someone else.
+  const { data: allowed, error: limitError } = await createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_ANON_KEY")!,
+    { global: { headers: { Authorization: `Bearer ${token}` } } },
+  ).rpc("count_parse_reminder_call").abortSignal(AbortSignal.timeout(5_000));
+  if (limitError || typeof allowed !== "boolean") {
+    console.error("limit check failed", limitError?.code);
+    return json({ error: "Could not understand it right now" }, 503);
+  }
+  if (!allowed) return json({ error: "Daily limit reached" }, 429);
+
   const started = Date.now();
   const response = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,

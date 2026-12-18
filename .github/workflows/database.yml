@@ -1,4 +1,4 @@
-# Tests the database migrations on a local Supabase, then applies them to the hosted project from main.
+# Tests the parse-reminder function and the database migrations on a local Supabase, then applies them to the hosted project from main.
 #
 # Needs two repository secrets (Settings > Secrets and variables > Actions):
 #   SUPABASE_ACCESS_TOKEN  a personal access token from supabase.com/dashboard/account/tokens
@@ -23,7 +23,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
       - run: npm ci
+      - run: npm run fn:test
       # Only the database and sign-in are needed: the tests add users to auth.users.
       - run: >-
           npx supabase start
