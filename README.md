@@ -116,6 +116,8 @@ Supabase Studio then runs at http://127.0.0.1:54323. `npm run db:reset` rebuilds
 
 Every table needs row level security, policies and explicit grants, because new tables are not exposed through the API by default. Add a test for them in `supabase/tests/database`.
 
+Migrations reach the hosted project through GitHub Actions (`.github/workflows/database.yml`): every push that touches `supabase/` runs the tests and the linter on a fresh local database, and a push to `main` then applies the new migrations. It needs the repository secrets `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD`. Phones update later than the database, so a migration must keep working with the app that is already installed: add columns, don't rename or drop them.
+
 ## Add a language
 
 1. Copy `shared/src/commonMain/composeResources/values/strings.xml` to a new folder such as `values-fr` and translate the texts.

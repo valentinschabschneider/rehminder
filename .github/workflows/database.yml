@@ -1,0 +1,52 @@
+# Tests the database migrations on a local Supabase, then applies them to the hosted project from main.
+#
+# Needs two repository secrets (Settings > Secrets and variables > Actions):
+#   SUPABASE_ACCESS_TOKEN  a personal access token from supabase.com/dashboard/account/tokens
+#   SUPABASE_DB_PASSWORD   the database password of the hosted project
+#
+# A migration must keep working with the app version that is already installed, because phones update later
+# than the database. Adding columns and constraints that old rows meet is fine; renaming or dropping is not.
+name: Database
+
+on:
+  push:
+    paths: ["supabase/**", "package.json", "package-lock.json", ".github/workflows/database.yml"]
+  pull_request:
+    paths: ["supabase/**", "package.json", "package-lock.json", ".github/workflows/database.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: npm ci
+      # Only the database and sign-in are needed: the tests add users to auth.users.
+      - run: >-
+          npx supabase start
+          -x realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+      - run: npm run db:test
+      - run: npm run db:lint
+
+  apply:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    # One at a time, and never cancelled halfway through.
+    concurrency:
+      group: database-apply
+      cancel-in-progress: false
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      PROJECT_REF: lfbkfasvzpgafbwxsrfc
+    steps:
+      - uses: actions/checkout@v6
+      - run: npm ci
+      - name: Show what will be applied
+        run: npx supabase db push --remote="$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD" --dry-run
+      - name: Apply the migrations
+        run: npx supabase db push --remote="$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD" --yes

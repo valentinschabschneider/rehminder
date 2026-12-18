@@ -2,7 +2,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(22);
+select plan(26);
 
 select ok(
   (select bool_and(relrowsecurity) from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r', 'p')),
@@ -72,6 +72,27 @@ update reminders set title = 'Older', updated_at = now() - interval '30 minutes'
 select is((select title from reminders), 'Newer', 'an older change that arrives late is ignored');
 update reminders set title = 'Wrong clock', updated_at = now() + interval '1 year';
 select is((select updated_at from reminders), now(), 'a change from the future is limited to the server time');
+
+-- "Any BILLA" or "any supermarket"
+select lives_ok(
+  $$insert into reminders (id, title, place_trigger, store_kind, store_query)
+    values (gen_random_uuid(), 'Buy milk', 'arrive', 'chain', 'BILLA')$$,
+  'a reminder can start at any store of a chain'
+);
+select throws_ok(
+  $$insert into reminders (id, title, place_id, place_trigger, store_kind, store_query)
+    values (gen_random_uuid(), 'x', '10000000-0000-0000-0000-000000000000', 'arrive', 'type', 'supermarket')$$,
+  '23514', null, 'a reminder has one place or one kind of store, not both'
+);
+select throws_ok(
+  $$insert into reminders (id, title, place_trigger, store_kind, store_query)
+    values (gen_random_uuid(), 'x', 'leave', 'chain', 'BILLA')$$,
+  '23514', null, 'stores only start a reminder on arrival'
+);
+select throws_ok(
+  $$insert into reminders (id, title, store_kind, store_query) values (gen_random_uuid(), 'x', 'chain', 'BILLA')$$,
+  '23514', null, 'a store rule needs a trigger'
+);
 
 -- Ben
 set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-00000000000b", "role": "authenticated"}';
