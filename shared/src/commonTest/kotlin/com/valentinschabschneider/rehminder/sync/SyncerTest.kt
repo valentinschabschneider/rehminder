@@ -8,23 +8,24 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 
 class SyncerTest {
-    private val t0 = Instant.parse("2026-12-17T20:00:00Z").toEpochMilliseconds()
+    private val t0 = Instant.parse("2026-12-17T20:00:00Z")
     private val dao = FakeSyncDao()
     private val remote = FakeRemote()
     private val syncer = Syncer(dao, remote)
 
-    private fun place(id: String = "home", updatedAt: Long = t0, needsSync: Boolean = true) = PlaceEntity(
+    private fun place(id: String = "home", updatedAt: Instant = t0, needsSync: Boolean = true) = PlaceEntity(
         id = id, name = "Home", latitude = 48.1, longitude = 14.9, radiusM = 150,
         createdAt = t0, updatedAt = updatedAt, needsSync = needsSync,
     )
 
-    private fun reminder(id: String = "swim", title: String = "Pack swim bag", updatedAt: Long = t0, needsSync: Boolean = true) =
+    private fun reminder(id: String = "swim", title: String = "Pack swim bag", updatedAt: Instant = t0, needsSync: Boolean = true) =
         ReminderEntity(
             id = id, title = title, notes = "", notBefore = null, placeId = "home", placeTrigger = "arrive",
             deadline = null, deadlineAction = "ring", completedAt = null, createdAt = t0, updatedAt = updatedAt,
@@ -46,7 +47,7 @@ class SyncerTest {
     @Test
     fun aChangeDuringTheUploadIsUploadedNextTime() = runTest {
         dao.reminders["swim"] = reminder()
-        remote.duringUpload = { dao.reminders["swim"] = reminder(title = "Pack swim bag and towel", updatedAt = t0 + 1) }
+        remote.duringUpload = { dao.reminders["swim"] = reminder(title = "Pack swim bag and towel", updatedAt = t0 + 1.milliseconds) }
 
         syncer.sync("user")
 
@@ -68,26 +69,26 @@ class SyncerTest {
     @Test
     fun downloadsChangesFromOtherPhonesAndKeepsWhatThisPhoneAlerted() = runTest {
         dao.places["home"] = place(needsSync = false)
-        dao.reminders["swim"] = reminder(needsSync = false).copy(startedAt = t0 + 5)
-        remote.places += place(needsSync = false).toRemote().copy(syncedAt = "2026-12-17T21:00:00.000001+00:00")
-        remote.reminders += reminder(title = "Renamed", updatedAt = t0 + 10, needsSync = false).toRemote()
-            .copy(syncedAt = "2026-12-17T21:00:00.000002+00:00")
+        dao.reminders["swim"] = reminder(needsSync = false).copy(startedAt = t0 + 5.milliseconds)
+        remote.places += place(needsSync = false).toRemote().copy(syncedAt = Instant.parse("2026-12-17T21:00:00.000001+00:00"))
+        remote.reminders += reminder(title = "Renamed", updatedAt = t0 + 10.milliseconds, needsSync = false).toRemote()
+            .copy(syncedAt = Instant.parse("2026-12-17T21:00:00.000002+00:00"))
 
         val result = syncer.sync("user")
 
         assertEquals(2, result.downloaded)
         val local = dao.reminders.getValue("swim")
         assertEquals("Renamed", local.title)
-        assertEquals(t0 + 5, local.startedAt)
+        assertEquals(t0 + 5.milliseconds, local.startedAt)
         assertFalse(local.needsSync)
-        assertEquals(SyncStateEntity("user", "2026-12-17T21:00:00.000001+00:00", "2026-12-17T21:00:00.000002+00:00"), dao.state)
+        assertEquals(SyncStateEntity("user", "2026-12-17T21:00:00.000001Z", "2026-12-17T21:00:00.000002Z"), dao.state)
     }
 
     @Test
     fun aNewerChangeOnThisPhoneIsNotOverwritten() = runTest {
-        dao.reminders["swim"] = reminder(title = "Mine", updatedAt = t0 + 20)
+        dao.reminders["swim"] = reminder(title = "Mine", updatedAt = t0 + 20.milliseconds)
         remote.refused += "swim" // Still waiting for its upload.
-        remote.reminders += reminder(title = "Older", updatedAt = t0 + 10).toRemote().copy(syncedAt = "2026-12-17T21:00:00Z")
+        remote.reminders += reminder(title = "Older", updatedAt = t0 + 10.milliseconds).toRemote().copy(syncedAt = Instant.parse("2026-12-17T21:00:00Z"))
 
         syncer.sync("user")
 
@@ -96,9 +97,9 @@ class SyncerTest {
 
     @Test
     fun remindersDoneOrDeletedElsewhereAreReported() = runTest {
-        remote.reminders += reminder("done").toRemote().copy(completedAt = "2026-12-17T21:00:00Z", syncedAt = "2026-12-17T21:00:00Z")
-        remote.reminders += reminder("gone").toRemote().copy(deletedAt = "2026-12-17T21:00:00Z", syncedAt = "2026-12-17T21:00:01Z")
-        remote.reminders += reminder("open").toRemote().copy(syncedAt = "2026-12-17T21:00:02Z")
+        remote.reminders += reminder("done").toRemote().copy(completedAt = Instant.parse("2026-12-17T21:00:00Z"), syncedAt = Instant.parse("2026-12-17T21:00:00Z"))
+        remote.reminders += reminder("gone").toRemote().copy(deletedAt = Instant.parse("2026-12-17T21:00:00Z"), syncedAt = Instant.parse("2026-12-17T21:00:01Z"))
+        remote.reminders += reminder("open").toRemote().copy(syncedAt = Instant.parse("2026-12-17T21:00:02Z"))
 
         assertEquals(listOf("done", "gone"), syncer.sync("user").closedReminderIds)
     }
@@ -134,11 +135,11 @@ private class FakeRemote : SyncRemote {
 
     override suspend fun placesChangedAfter(after: String?, limit: Int): List<RemotePlace> {
         placesAfter += after
-        return places.filter { after == null || Instant.parse(it.syncedAt!!) > Instant.parse(after) }.take(limit)
+        return places.filter { after == null || it.syncedAt!! > Instant.parse(after) }.take(limit)
     }
 
     override suspend fun remindersChangedAfter(after: String?, limit: Int): List<RemoteReminder> =
-        reminders.filter { after == null || Instant.parse(it.syncedAt!!) > Instant.parse(after) }.take(limit)
+        reminders.filter { after == null || it.syncedAt!! > Instant.parse(after) }.take(limit)
 }
 
 private class FakeSyncDao : SyncDao {
@@ -151,12 +152,12 @@ private class FakeSyncDao : SyncDao {
     override suspend fun placesToUpload() = places.values.filter { it.needsSync }
     override suspend fun remindersToUpload() = reminders.values.filter { it.needsSync }
 
-    override suspend fun markPlaceUploaded(id: String, updatedAt: Long, locationFetchedAt: Long?) {
+    override suspend fun markPlaceUploaded(id: String, updatedAt: Instant, locationFetchedAt: Instant?) {
         val place = places[id] ?: return
         if (place.updatedAt == updatedAt && place.locationFetchedAt == locationFetchedAt) places[id] = place.copy(needsSync = false)
     }
 
-    override suspend fun markReminderUploaded(id: String, updatedAt: Long) {
+    override suspend fun markReminderUploaded(id: String, updatedAt: Instant) {
         val reminder = reminders[id] ?: return
         if (reminder.updatedAt == updatedAt) reminders[id] = reminder.copy(needsSync = false)
     }

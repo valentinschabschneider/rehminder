@@ -12,6 +12,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class ReminderMappingTest {
+    private val now = Instant.parse("2026-12-17T17:00:00Z")
     private val home = Place("home", "Home", GeoPoint(48.1, 14.9), radiusM = 200)
 
     @Test
@@ -33,22 +34,22 @@ class ReminderMappingTest {
                     snoozedUntil = Instant.parse("2026-12-17T22:10:00Z"),
                 ),
             )
-            assertEquals(reminder, reminder.toEntity(createdAt = 1, updatedAt = 1).toDomain(home))
+            assertEquals(reminder, reminder.toEntity(createdAt = now, updatedAt = now).toDomain(home))
         }
     }
 
     @Test
     fun placesSurviveTheDatabase() {
-        assertEquals(home, home.toEntity(now = 1).toDomain())
+        assertEquals(home, home.toEntity(now = now).toDomain())
         val store = home.copy(
             googlePlaceId = "ChIJbilla",
             address = "Hauptplatz 1, 3300 Amstetten",
             isSaved = false,
             locationFetchedAt = Instant.parse("2026-12-17T18:00:00Z"),
         )
-        assertEquals(store, store.toEntity(now = 1).toDomain())
+        assertEquals(store, store.toEntity(now = now).toDomain())
     }
 
     @Test
-    fun newRemindersWaitForSync() = assertTrue(Reminder("id", "Title").toEntity(createdAt = 1, updatedAt = 1).needsSync)
+    fun newRemindersWaitForSync() = assertTrue(Reminder("id", "Title").toEntity(createdAt = now, updatedAt = now).needsSync)
 }

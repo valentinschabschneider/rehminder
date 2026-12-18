@@ -87,6 +87,8 @@ data class Reminder(
     val repeat: Repeat? = null,
     /** The date this reminder gets ready for, such as a birthday. */
     val occasion: Occasion? = null,
+    /** Where a repeating reminder's clock times count, such as "Europe/Vienna". The times themselves are instants. */
+    val timeZone: String? = null,
 ) {
     val isDone get() = completedAt != null
 

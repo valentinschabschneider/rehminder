@@ -8,15 +8,19 @@ import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
+import androidx.room3.TypeConverter
+import androidx.room3.TypeConverters
 import androidx.room3.Upsert
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
+import kotlinx.datetime.LocalDate
 
 internal const val DATABASE_NAME = "rehminder.db"
 
 @Database(
     entities = [PlaceEntity::class, ReminderEntity::class, SyncStateEntity::class],
-    version = 8,
+    version = 9,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -25,12 +29,29 @@ internal const val DATABASE_NAME = "rehminder.db"
         AutoMigration(from = 5, to = 6),
         AutoMigration(from = 6, to = 7),
         AutoMigration(from = 7, to = 8),
+        AutoMigration(from = 8, to = 9),
     ],
 )
+@TypeConverters(Converters::class)
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun reminderDao(): ReminderDao
     abstract fun syncDao(): SyncDao
+}
+
+/** SQLite has no type for times. Milliseconds in UTC sort and compare correctly in queries. */
+internal class Converters {
+    @TypeConverter
+    fun toInstant(millis: Long?): Instant? = millis?.let(Instant::fromEpochMilliseconds)
+
+    @TypeConverter
+    fun fromInstant(time: Instant?): Long? = time?.toEpochMilliseconds()
+
+    @TypeConverter
+    fun toDate(text: String?): LocalDate? = text?.let(LocalDate::parse)
+
+    @TypeConverter
+    fun fromDate(date: LocalDate?): String? = date?.toString()
 }
 
 // Room generates the implementation for each platform.
@@ -69,16 +90,16 @@ interface ReminderDao {
     suspend fun lastTravelMode(): String?
 
     @Query("SELECT created_at FROM reminders WHERE id = :id")
-    suspend fun createdAt(id: String): Long?
+    suspend fun createdAt(id: String): Instant?
 
     @Upsert
     suspend fun save(reminder: ReminderEntity)
 
     @Query("UPDATE reminders SET completed_at = :completedAt, updated_at = :now, needs_sync = 1 WHERE id = :id")
-    suspend fun setCompleted(id: String, completedAt: Long?, now: Long)
+    suspend fun setCompleted(id: String, completedAt: Instant?, now: Instant)
 
     @Query("UPDATE reminders SET deleted_at = :now, updated_at = :now, needs_sync = 1 WHERE id = :id")
-    suspend fun delete(id: String, now: Long)
+    suspend fun delete(id: String, now: Instant)
 
     @Query(
         """
@@ -90,20 +111,20 @@ interface ReminderDao {
     )
     suspend fun setAlerts(
         id: String,
-        startedAt: Long?,
-        deadlineAlertedAt: Long?,
-        snoozedUntil: Long?,
-        leaveAt: Long?,
-        tripCheckedAt: Long?,
-        shownAt: Long?,
-        warnedAt: Long?,
+        startedAt: Instant?,
+        deadlineAlertedAt: Instant?,
+        snoozedUntil: Instant?,
+        leaveAt: Instant?,
+        tripCheckedAt: Instant?,
+        shownAt: Instant?,
+        warnedAt: Instant?,
     )
 
     @Insert
     suspend fun insertPlace(place: PlaceEntity)
 
     @Query("UPDATE places SET deleted_at = :now, updated_at = :now, needs_sync = 1 WHERE id = :id")
-    suspend fun deletePlace(id: String, now: Long)
+    suspend fun deletePlace(id: String, now: Instant)
 
     /** A one-time place goes away when its reminder is deleted or uses another place. */
     @Query(
@@ -113,7 +134,7 @@ interface ReminderDao {
         AND id NOT IN (SELECT place_id FROM reminders WHERE deleted_at IS NULL AND place_id IS NOT NULL)
         """,
     )
-    suspend fun deleteUnusedOneTimePlaces(now: Long)
+    suspend fun deleteUnusedOneTimePlaces(now: Instant)
 
     // Not a change by the user, so updated_at stays and a rename on another phone still wins.
     @Query(
@@ -124,5 +145,5 @@ interface ReminderDao {
         WHERE id = :id
         """,
     )
-    suspend fun setLocation(id: String, latitude: Double, longitude: Double, address: String?, fetchedAt: Long)
+    suspend fun setLocation(id: String, latitude: Double, longitude: Double, address: String?, fetchedAt: Instant)
 }

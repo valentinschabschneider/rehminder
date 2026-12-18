@@ -48,20 +48,20 @@ internal class FakeDao : ReminderDao {
     override suspend fun save(reminder: ReminderEntity) =
         reminders.update { all -> all.filter { it.id != reminder.id } + reminder }
 
-    override suspend fun setCompleted(id: String, completedAt: Long?, now: Long) =
+    override suspend fun setCompleted(id: String, completedAt: Instant?, now: Instant) =
         change(id) { it.copy(completedAt = completedAt) }
 
-    override suspend fun delete(id: String, now: Long) = reminders.update { all -> all.filter { it.id != id } }
+    override suspend fun delete(id: String, now: Instant) = reminders.update { all -> all.filter { it.id != id } }
 
     override suspend fun setAlerts(
         id: String,
-        startedAt: Long?,
-        deadlineAlertedAt: Long?,
-        snoozedUntil: Long?,
-        leaveAt: Long?,
-        tripCheckedAt: Long?,
-        shownAt: Long?,
-        warnedAt: Long?,
+        startedAt: Instant?,
+        deadlineAlertedAt: Instant?,
+        snoozedUntil: Instant?,
+        leaveAt: Instant?,
+        tripCheckedAt: Instant?,
+        shownAt: Instant?,
+        warnedAt: Instant?,
     ) = change(id) {
         it.copy(
             startedAt = startedAt,
@@ -75,14 +75,14 @@ internal class FakeDao : ReminderDao {
     }
 
     override suspend fun insertPlace(place: PlaceEntity) = places.update { it + place }
-    override suspend fun deletePlace(id: String, now: Long) = places.update { all -> all.filter { it.id != id } }
+    override suspend fun deletePlace(id: String, now: Instant) = places.update { all -> all.filter { it.id != id } }
 
-    override suspend fun deleteUnusedOneTimePlaces(now: Long) {
+    override suspend fun deleteUnusedOneTimePlaces(now: Instant) {
         val used = reminders.value.mapNotNull { it.placeId }.toSet()
         places.update { all -> all.filter { it.isSaved || it.id in used } }
     }
 
-    override suspend fun setLocation(id: String, latitude: Double, longitude: Double, address: String?, fetchedAt: Long) =
+    override suspend fun setLocation(id: String, latitude: Double, longitude: Double, address: String?, fetchedAt: Instant) =
         places.update { all ->
             all.map {
                 if (it.id != id) return@map it

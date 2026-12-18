@@ -10,13 +10,13 @@ import com.valentinschabschneider.rehminder.domain.DeadlineAction
 import com.valentinschabschneider.rehminder.domain.GeoPoint
 import com.valentinschabschneider.rehminder.domain.Nag
 import com.valentinschabschneider.rehminder.domain.Occasion
-import kotlinx.datetime.LocalDate
 import com.valentinschabschneider.rehminder.domain.Place
 import com.valentinschabschneider.rehminder.domain.PlaceTrigger
 import com.valentinschabschneider.rehminder.domain.Reminder
 import com.valentinschabschneider.rehminder.domain.Repeat
 import com.valentinschabschneider.rehminder.domain.TravelMode
 import com.valentinschabschneider.rehminder.domain.Trip
+import com.valentinschabschneider.rehminder.domain.repeatAnchor
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -69,13 +69,13 @@ class ReminderRepository(
 
     suspend fun setAlerts(id: String, alerts: AlertState) = dao.setAlerts(
         id,
-        startedAt = alerts.startedAt?.toEpochMilliseconds(),
-        deadlineAlertedAt = alerts.deadlineAlertedAt?.toEpochMilliseconds(),
-        snoozedUntil = alerts.snoozedUntil?.toEpochMilliseconds(),
-        leaveAt = alerts.leaveAt?.toEpochMilliseconds(),
-        tripCheckedAt = alerts.tripCheckedAt?.toEpochMilliseconds(),
-        shownAt = alerts.shownAt?.toEpochMilliseconds(),
-        warnedAt = alerts.warnedAt?.toEpochMilliseconds(),
+        startedAt = alerts.startedAt,
+        deadlineAlertedAt = alerts.deadlineAlertedAt,
+        snoozedUntil = alerts.snoozedUntil,
+        leaveAt = alerts.leaveAt,
+        tripCheckedAt = alerts.tripCheckedAt,
+        shownAt = alerts.shownAt,
+        warnedAt = alerts.warnedAt,
     )
 
     suspend fun addPlace(place: Place) = dao.insertPlace(place.toEntity(now()))
@@ -89,10 +89,10 @@ class ReminderRepository(
         latitude = found.location.latitude,
         longitude = found.location.longitude,
         address = found.address,
-        fetchedAt = fetchedAt.toEpochMilliseconds(),
+        fetchedAt = fetchedAt,
     )
 
-    private fun now() = clock.now().toEpochMilliseconds()
+    private fun now() = clock.now()
 }
 
 internal fun PlaceEntity.toDomain() = Place(
@@ -103,10 +103,10 @@ internal fun PlaceEntity.toDomain() = Place(
     googlePlaceId = googlePlaceId,
     address = address,
     isSaved = isSaved,
-    locationFetchedAt = locationFetchedAt?.let(Instant::fromEpochMilliseconds),
+    locationFetchedAt = locationFetchedAt,
 )
 
-internal fun Place.toEntity(now: Long) = PlaceEntity(
+internal fun Place.toEntity(now: Instant) = PlaceEntity(
     id = id,
     name = name,
     latitude = location.latitude,
@@ -117,27 +117,27 @@ internal fun Place.toEntity(now: Long) = PlaceEntity(
     googlePlaceId = googlePlaceId,
     address = address,
     isSaved = isSaved,
-    locationFetchedAt = locationFetchedAt?.toEpochMilliseconds(),
+    locationFetchedAt = locationFetchedAt,
 )
 
 internal fun ReminderEntity.toDomain(place: Place?) = Reminder(
     id = id,
     title = title,
     notes = notes,
-    notBefore = notBefore?.let(Instant::fromEpochMilliseconds),
+    notBefore = notBefore,
     place = place,
     placeTrigger = if (placeTrigger == "leave") PlaceTrigger.Leave else PlaceTrigger.Arrive,
-    deadline = deadline?.let(Instant::fromEpochMilliseconds),
+    deadline = deadline,
     deadlineAction = if (deadlineAction == "notify") DeadlineAction.Notify else DeadlineAction.Ring,
-    completedAt = completedAt?.let(Instant::fromEpochMilliseconds),
+    completedAt = completedAt,
     alerts = AlertState(
-        startedAt = startedAt?.let(Instant::fromEpochMilliseconds),
-        deadlineAlertedAt = deadlineAlertedAt?.let(Instant::fromEpochMilliseconds),
-        snoozedUntil = snoozedUntil?.let(Instant::fromEpochMilliseconds),
-        leaveAt = leaveAt?.let(Instant::fromEpochMilliseconds),
-        tripCheckedAt = tripCheckedAt?.let(Instant::fromEpochMilliseconds),
-        shownAt = shownAt?.let(Instant::fromEpochMilliseconds),
-        warnedAt = warnedAt?.let(Instant::fromEpochMilliseconds),
+        startedAt = startedAt,
+        deadlineAlertedAt = deadlineAlertedAt,
+        snoozedUntil = snoozedUntil,
+        leaveAt = leaveAt,
+        tripCheckedAt = tripCheckedAt,
+        shownAt = shownAt,
+        warnedAt = warnedAt,
     ),
     trip = trip(),
     anyStore = anyStore(),
@@ -145,12 +145,11 @@ internal fun ReminderEntity.toDomain(place: Place?) = Reminder(
     nag = Nag.entries.find { it.storedName == nag } ?: Nag.Gently,
     repeat = Repeat.parse(repeats),
     occasion = occasion(),
+    timeZone = timeZone,
 )
 
-private fun ReminderEntity.occasion(): Occasion? {
-    val date = occasionDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return null
-    return Occasion(occasionName ?: return null, date)
-}
+private fun ReminderEntity.occasion(): Occasion? =
+    Occasion(occasionName ?: return null, occasionDate ?: return null)
 
 private fun ReminderEntity.anyStore(): AnyStore? {
     val query = storeQuery ?: return null
@@ -162,8 +161,8 @@ private fun ReminderEntity.anyStore(): AnyStore? {
 internal val StoreKind.storedName get() = name.lowercase()
 
 private fun ReminderEntity.linkedEvent(): LinkedEvent? {
-    val link = EventLink(calendarEventId ?: return null, Instant.fromEpochMilliseconds(calendarOriginalBegin ?: return null))
-    return LinkedEvent(link, Instant.fromEpochMilliseconds(calendarSeenBegin ?: return null))
+    val link = EventLink(calendarEventId ?: return null, calendarOriginalBegin ?: return null)
+    return LinkedEvent(link, calendarSeenBegin ?: return null)
 }
 
 /** As in the Supabase check constraint. */
@@ -172,17 +171,18 @@ internal val Nag.storedName get() = name.lowercase()
 private fun ReminderEntity.trip(): Trip? {
     val arriveBy = arriveBy ?: return null
     val mode = TravelMode.entries.find { it.storedName == travelMode } ?: return null
-    return Trip(Instant.fromEpochMilliseconds(arriveBy), mode, (travelBufferMin ?: 0).minutes)
+    return Trip(arriveBy, mode, (travelBufferMin ?: 0).minutes)
 }
 
 /** As in the Supabase check constraint. */
 internal val TravelMode.storedName get() = name.lowercase()
 
-internal fun Reminder.toEntity(createdAt: Long, updatedAt: Long) = ReminderEntity(
+internal fun Reminder.toEntity(createdAt: Instant, updatedAt: Instant) = ReminderEntity(
     id = id,
     title = title,
     notes = notes,
-    notBefore = notBefore?.toEpochMilliseconds(),
+    // A trip has its own times, and the server refuses a trip with others.
+    notBefore = notBefore.takeIf { trip == null },
     placeId = place?.id,
     placeTrigger = when {
         !hasPlace -> null
@@ -190,31 +190,33 @@ internal fun Reminder.toEntity(createdAt: Long, updatedAt: Long) = ReminderEntit
         placeTrigger == PlaceTrigger.Leave -> "leave"
         else -> "arrive"
     },
-    deadline = deadline?.toEpochMilliseconds(),
+    deadline = deadline.takeIf { trip == null },
     deadlineAction = when (deadlineAction) {
         DeadlineAction.Ring -> "ring"
         DeadlineAction.Notify -> "notify"
     },
-    completedAt = completedAt?.toEpochMilliseconds(),
+    completedAt = completedAt,
     createdAt = createdAt,
     updatedAt = updatedAt,
-    startedAt = alerts.startedAt?.toEpochMilliseconds(),
-    deadlineAlertedAt = alerts.deadlineAlertedAt?.toEpochMilliseconds(),
-    snoozedUntil = alerts.snoozedUntil?.toEpochMilliseconds(),
-    arriveBy = trip?.arriveBy?.toEpochMilliseconds(),
+    startedAt = alerts.startedAt,
+    deadlineAlertedAt = alerts.deadlineAlertedAt,
+    snoozedUntil = alerts.snoozedUntil,
+    arriveBy = trip?.arriveBy,
     travelMode = trip?.mode?.storedName,
     travelBufferMin = trip?.buffer?.inWholeMinutes?.toInt(),
-    leaveAt = alerts.leaveAt?.toEpochMilliseconds(),
-    tripCheckedAt = alerts.tripCheckedAt?.toEpochMilliseconds(),
+    leaveAt = alerts.leaveAt,
+    tripCheckedAt = alerts.tripCheckedAt,
     storeKind = anyStore?.kind?.storedName,
     storeQuery = anyStore?.query,
     calendarEventId = linkedEvent?.link?.eventId,
-    calendarOriginalBegin = linkedEvent?.link?.originalBegin?.toEpochMilliseconds(),
-    calendarSeenBegin = linkedEvent?.seenBegin?.toEpochMilliseconds(),
+    calendarOriginalBegin = linkedEvent?.link?.originalBegin,
+    calendarSeenBegin = linkedEvent?.seenBegin,
     nag = nag.storedName,
-    repeats = repeat?.storedName,
+    // Without any time there is nothing to count the next times from.
+    repeats = repeat?.storedName.takeIf { repeatAnchor != null },
     occasionName = occasion?.name,
-    occasionDate = occasion?.date?.toString(),
-    shownAt = alerts.shownAt?.toEpochMilliseconds(),
-    warnedAt = alerts.warnedAt?.toEpochMilliseconds(),
+    occasionDate = occasion?.date,
+    shownAt = alerts.shownAt,
+    warnedAt = alerts.warnedAt,
+    timeZone = timeZone.takeIf { repeat != null && repeatAnchor != null },
 )

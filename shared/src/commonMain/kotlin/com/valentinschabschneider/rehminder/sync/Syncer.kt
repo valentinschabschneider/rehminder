@@ -85,7 +85,7 @@ class Syncer(private val dao: SyncDao, private val remote: SyncRemote) {
                 dao.savePlace(row.toEntity())
                 downloaded++
             }
-            after = page.lastOrNull()?.syncedAt ?: break
+            after = page.lastOrNull()?.syncedAt?.toString() ?: break
             state = state.copy(placesCursor = after)
             dao.saveState(state)
             if (page.size < BATCH) break
@@ -96,12 +96,12 @@ class Syncer(private val dao: SyncDao, private val remote: SyncRemote) {
             val page = remote.remindersChangedAfter(after, BATCH)
             for (row in page) {
                 val local = dao.findReminder(row.id)
-                if (local != null && local.needsSync && local.updatedAt >= row.updatedAt.toMillis()) continue
+                if (local != null && local.needsSync && local.updatedAt >= row.updatedAt) continue
                 dao.saveReminder(row.toEntity(local))
                 downloaded++
                 if (row.deletedAt != null || row.completedAt != null) closed += row.id
             }
-            after = page.lastOrNull()?.syncedAt ?: break
+            after = page.lastOrNull()?.syncedAt?.toString() ?: break
             state = state.copy(remindersCursor = after)
             dao.saveState(state)
             if (page.size < BATCH) break
@@ -110,8 +110,8 @@ class Syncer(private val dao: SyncDao, private val remote: SyncRemote) {
         return SyncResult(downloaded, closed)
     }
 
-    private fun PlaceEntity?.keepsLocalChange(remoteUpdatedAt: String) =
-        this != null && needsSync && updatedAt >= remoteUpdatedAt.toMillis()
+    private fun PlaceEntity?.keepsLocalChange(remoteUpdatedAt: Instant) =
+        this != null && needsSync && updatedAt >= remoteUpdatedAt
 
     private companion object {
         const val BATCH = 500
@@ -123,7 +123,5 @@ class Syncer(private val dao: SyncDao, private val remote: SyncRemote) {
         val OVERLAP = 5.minutes
 
         fun String?.rewound(): String? = this?.let { (Instant.parse(it) - OVERLAP).toString() }
-
-        fun String.toMillis() = Instant.parse(this).toEpochMilliseconds()
     }
 }

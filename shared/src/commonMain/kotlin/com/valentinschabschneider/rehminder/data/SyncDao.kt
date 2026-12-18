@@ -6,6 +6,7 @@ import androidx.room3.Entity
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.Upsert
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -38,11 +39,11 @@ interface SyncDao {
         WHERE id = :id AND updated_at = :updatedAt AND location_fetched_at IS :locationFetchedAt
         """,
     )
-    suspend fun markPlaceUploaded(id: String, updatedAt: Long, locationFetchedAt: Long?)
+    suspend fun markPlaceUploaded(id: String, updatedAt: Instant, locationFetchedAt: Instant?)
 
     /** Only if the reminder didn't change while it was uploaded. */
     @Query("UPDATE reminders SET needs_sync = 0 WHERE id = :id AND updated_at = :updatedAt")
-    suspend fun markReminderUploaded(id: String, updatedAt: Long)
+    suspend fun markReminderUploaded(id: String, updatedAt: Instant)
 
     @Query("SELECT * FROM places WHERE id = :id")
     suspend fun findPlace(id: String): PlaceEntity?
