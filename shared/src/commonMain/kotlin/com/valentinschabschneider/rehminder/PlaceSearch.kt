@@ -1,5 +1,6 @@
 package com.valentinschabschneider.rehminder
 
+import com.valentinschabschneider.rehminder.domain.AnyStore
 import com.valentinschabschneider.rehminder.domain.GeoPoint
 
 /** Google's search for stores and addresses. */
@@ -12,6 +13,9 @@ interface PlaceSearch {
 
     /** The current coordinates and address of a place found earlier. Null when that didn't work. */
     suspend fun refresh(placeId: String): FoundPlace?
+
+    /** The stores of a chain or type within [radiusM] of [center], closest first. Null when the search failed. */
+    suspend fun nearby(store: AnyStore, center: GeoPoint, radiusM: Int): List<FoundPlace>? = null
 }
 
 interface PlaceSearchSession {

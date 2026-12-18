@@ -64,6 +64,7 @@ import com.valentinschabschneider.rehminder.parse.PlaceRequest
 import com.valentinschabschneider.rehminder.ui.AppIcons
 import com.valentinschabschneider.rehminder.ui.OpenMapButton
 import com.valentinschabschneider.rehminder.ui.momentText
+import com.valentinschabschneider.rehminder.ui.placeText
 import com.valentinschabschneider.rehminder.ui.rides
 import com.valentinschabschneider.rehminder.ui.rememberNow
 import kotlin.time.Instant
@@ -177,7 +178,7 @@ fun EditScreen(
     val homeName = stringResource(Res.string.tutorial_home)
     if (tutorial) {
         LaunchedEffect(Unit) { viewModel.startExample(exampleTitle) }
-        LaunchedEffect(draft?.place) { if (draft?.place != null && step <= TutorialStep.Place) step = TutorialStep.Deadline }
+        LaunchedEffect(draft?.hasPlace) { if (draft?.hasPlace == true && step <= TutorialStep.Place) step = TutorialStep.Deadline }
     }
     fun openPlace() {
         // Without saved places, the tutorial goes straight to setting up home.
@@ -397,10 +398,11 @@ private fun Sentence(
 
     if (draft.trip != null) return TripSentence(draft, draft.trip, now, style, onOpenSheet, onChangeTrip)
 
+    val placeName = placeText(draft)
     val where = when {
-        draft.place == null -> stringResource(Res.string.sentence_anywhere)
-        draft.placeTrigger == PlaceTrigger.Leave -> stringResource(Res.string.sentence_leave, draft.place.name)
-        else -> stringResource(Res.string.sentence_arrive, draft.place.name)
+        placeName == null -> stringResource(Res.string.sentence_anywhere)
+        draft.placeTrigger == PlaceTrigger.Leave -> stringResource(Res.string.sentence_leave, placeName)
+        else -> stringResource(Res.string.sentence_arrive, placeName)
     }
     val start = draft.notBefore?.let { stringResource(Res.string.sentence_from, momentText(it, now, short = true)) }
         ?: stringResource(Res.string.sentence_anytime)
@@ -561,7 +563,7 @@ private fun Details(draft: Reminder, problem: DraftProblem?, estimate: TripEstim
             Modifier.padding(top = 16.dp),
             style = MaterialTheme.typography.titleMedium,
         )
-        draft.place == null && draft.notBefore == null && draft.deadline == null && draft.trip == null -> Text(
+        !draft.hasPlace && draft.notBefore == null && draft.deadline == null && draft.trip == null -> Text(
             stringResource(Res.string.sentence_no_alert),
             Modifier.padding(top = 16.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,

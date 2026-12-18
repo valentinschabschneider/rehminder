@@ -11,11 +11,17 @@ import com.google.android.libraries.places.api.model.Place
 import com.google.android.libraries.places.api.net.FetchPlaceRequest
 import com.google.android.libraries.places.api.net.FindAutocompletePredictionsRequest
 import com.google.android.libraries.places.api.net.PlacesClient
+import com.google.android.libraries.places.api.net.SearchByTextRequest
+import com.google.android.libraries.places.api.net.SearchNearbyRequest
 import com.valentinschabschneider.rehminder.FoundPlace
 import com.valentinschabschneider.rehminder.PlaceSearch
 import com.valentinschabschneider.rehminder.PlaceSearchSession
 import com.valentinschabschneider.rehminder.Suggestion
+import com.valentinschabschneider.rehminder.domain.AnyStore
 import com.valentinschabschneider.rehminder.domain.GeoPoint
+import com.valentinschabschneider.rehminder.domain.STORES_PER_RULE
+import com.valentinschabschneider.rehminder.domain.StoreKind
+import com.valentinschabschneider.rehminder.domain.distanceTo
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.tasks.await
 
@@ -33,6 +39,36 @@ class AndroidPlaceSearch(private val context: Context, private val apiKey: Strin
     // Coordinates and address are the cheapest details. The name is kept from when the place was chosen.
     override suspend fun refresh(placeId: String) =
         fetch(placeId, listOf(Place.Field.LOCATION, Place.Field.FORMATTED_ADDRESS), session = null)
+
+    override suspend fun nearby(store: AnyStore, center: GeoPoint, radiusM: Int) = attempt {
+        if (!isAvailable) return@attempt null
+        val area = CircularBounds.newInstance(LatLng(center.latitude, center.longitude), radiusM.toDouble())
+        val fields = listOf(Place.Field.ID, Place.Field.LOCATION, Place.Field.DISPLAY_NAME)
+        val places = when (store.kind) {
+            StoreKind.Type -> client.searchNearby(
+                SearchNearbyRequest.builder(area, fields)
+                    .setIncludedTypes(listOf(store.query))
+                    .setMaxResultCount(STORES_PER_RULE)
+                    .setRankPreference(SearchNearbyRequest.RankPreference.DISTANCE)
+                    .build(),
+            ).await().places
+            // A text search can only prefer an area, so stores further away are dropped below.
+            StoreKind.Chain -> client.searchByText(
+                SearchByTextRequest.builder(store.query, fields)
+                    .setLocationBias(area)
+                    .setMaxResultCount(STORES_PER_RULE)
+                    .setRankPreference(SearchByTextRequest.RankPreference.DISTANCE)
+                    .build(),
+            ).await().places
+        }
+        places.mapNotNull { place ->
+            val id = place.id ?: return@mapNotNull null
+            val location = place.location ?: return@mapNotNull null
+            FoundPlace(id, place.displayName, address = null, GeoPoint(location.latitude, location.longitude))
+        }
+            .filter { store.matches(it.name.orEmpty()) && it.location.distanceTo(center) <= radiusM }
+            .sortedBy { it.location.distanceTo(center) }
+    }
 
     private suspend fun fetch(placeId: String, fields: List<Place.Field>, session: AutocompleteSessionToken?) =
         attempt {

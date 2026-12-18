@@ -46,7 +46,7 @@ class ReminderEngine(
             previous.copy(title = reminder.title, notes = reminder.notes, alerts = reminder.alerts) != reminder
         val now = clock.now()
         // Someone who saves a reminder that starts right away doesn't need to be told about it.
-        val startsNow = reminder.place == null && reminder.notBefore != null && reminder.notBefore <= now
+        val startsNow = !reminder.hasPlace && reminder.notBefore != null && reminder.notBefore <= now
         val alerts = if (rescheduled) AlertState(startedAt = now.takeIf { startsNow }) else previous.alerts
         repository.save(reminder.copy(alerts = alerts))
     }

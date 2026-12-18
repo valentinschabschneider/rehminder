@@ -61,11 +61,16 @@ class AlertReceiver : BroadcastReceiver() {
             return engine.refresh()
         }
         val trigger = when (event.geofenceTransition) {
-            Geofence.GEOFENCE_TRANSITION_ENTER -> PlaceTrigger.Arrive
+            // Staying a while at a store counts as arriving there.
+            Geofence.GEOFENCE_TRANSITION_ENTER, Geofence.GEOFENCE_TRANSITION_DWELL -> PlaceTrigger.Arrive
             Geofence.GEOFENCE_TRANSITION_EXIT -> PlaceTrigger.Leave
             else -> return
         }
-        engine.onPlaceReached(event.triggeringGeofences.orEmpty().map { it.requestId }, trigger)
+        val fenceIds = event.triggeringGeofences.orEmpty().map { it.requestId }
+        if (PlaceWatcher.AREA in fenceIds) context.owner.alerts.movedAway()
+        val open = context.owner.container.repository.open()
+        // Also when nothing starts: the refresh afterwards watches the stores around the new position.
+        engine.onPlaceReached(PlaceWatcher.reminderIds(fenceIds, open), trigger)
     }
 
     companion object {

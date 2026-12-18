@@ -125,6 +125,7 @@ fun Reminder.understood(
             else -> deadlineAction
         },
         place = saved ?: place,
+        anyStore = if (saved != null) null else anyStore,
         placeTrigger = trigger ?: placeTrigger,
     )
     // A trip has no start or deadline of its own: the phone works out when to leave.
@@ -134,7 +135,7 @@ fun Reminder.understood(
     } else {
         val trip = trip?.copy(arriveBy = arriveBy, mode = mode ?: trip.mode)
             ?: Trip(arriveBy, mode ?: usualMode)
-        filled.copy(trip = trip, notBefore = null, deadline = null, placeTrigger = PlaceTrigger.Arrive)
+        filled.copy(trip = trip, anyStore = null, notBefore = null, deadline = null, placeTrigger = PlaceTrigger.Arrive)
     }
     return Understood(reminder, request)
 }

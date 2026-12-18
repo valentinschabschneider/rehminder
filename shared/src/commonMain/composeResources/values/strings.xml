@@ -93,6 +93,15 @@
     <string name="place_save_for_later">Save for next time</string>
     <string name="place_use">Use this place</string>
     <string name="place_save">Save place</string>
+    <string name="store_any_chain">any %1$s</string>
+    <string name="store_any_supermarket">any supermarket</string>
+    <string name="store_any_pharmacy">any pharmacy</string>
+    <string name="store_any_drugstore">any drugstore</string>
+    <string name="store_any_bakery">any bakery</string>
+    <string name="store_any_gas_station">any petrol station</string>
+    <string name="store_any_hardware_store">any hardware store</string>
+    <string name="store_option">%1$s nearby</string>
+    <string name="store_option_detail">Whichever one you stay at for 2 minutes</string>
 
     <!-- Permissions -->
     <string name="permission_allow">Allow</string>

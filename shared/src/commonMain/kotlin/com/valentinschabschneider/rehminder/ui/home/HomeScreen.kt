@@ -318,7 +318,7 @@ private fun ReminderRow(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                if (reminder.place != null) AppIcons.Pin else AppIcons.Clock,
+                if (reminder.hasPlace) AppIcons.Pin else AppIcons.Clock,
                 contentDescription = null,
                 Modifier.size(22.dp),
                 tint = MaterialTheme.colorScheme.onPrimaryContainer,

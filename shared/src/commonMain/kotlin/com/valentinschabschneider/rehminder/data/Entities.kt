@@ -64,4 +64,7 @@ data class ReminderEntity(
     // What this phone worked out for a trip. Not part of the Supabase table.
     @ColumnInfo(name = "leave_at") val leaveAt: Long? = null,
     @ColumnInfo(name = "trip_checked_at") val tripCheckedAt: Long? = null,
+    // "Any Billa" or "any supermarket", instead of place_id. Both are set, or neither.
+    @ColumnInfo(name = "store_kind") val storeKind: String? = null,
+    @ColumnInfo(name = "store_query") val storeQuery: String? = null,
 )

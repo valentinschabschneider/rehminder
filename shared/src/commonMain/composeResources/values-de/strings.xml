@@ -93,6 +93,15 @@
     <string name="place_save_for_later">Für nächstes Mal speichern</string>
     <string name="place_use">Diesen Ort verwenden</string>
     <string name="place_save">Ort speichern</string>
+    <string name="store_any_chain">jede %1$s-Filiale</string>
+    <string name="store_any_supermarket">jeder Supermarkt</string>
+    <string name="store_any_pharmacy">jede Apotheke</string>
+    <string name="store_any_drugstore">jede Drogerie</string>
+    <string name="store_any_bakery">jede Bäckerei</string>
+    <string name="store_any_gas_station">jede Tankstelle</string>
+    <string name="store_any_hardware_store">jeder Baumarkt</string>
+    <string name="store_option">%1$s in der Nähe</string>
+    <string name="store_option_detail">Sobald du 2 Minuten dort bleibst</string>
 
     <!-- Permissions -->
     <string name="permission_allow">Erlauben</string>

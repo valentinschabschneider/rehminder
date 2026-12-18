@@ -19,7 +19,7 @@ private val DONE_STAYS_VISIBLE = 24.hours
 fun List<Reminder>.toAgenda(now: Instant): Agenda {
     val (done, open) = partition { it.isDone }
     val (current, later) = open.partition { it.isCurrent(now) }
-    val (forPlace, others) = later.partition { it.trip == null && it.place != null && it.alerts.startedAt == null && !it.isSnoozed(now) }
+    val (forPlace, others) = later.partition { it.trip == null && it.hasPlace && it.alerts.startedAt == null && !it.isSnoozed(now) }
     val (upcoming, anytime) = others.partition { it.nextWakeUp(now) != null }
     return Agenda(
         current = current.sortedBy { it.dueAt ?: Instant.DISTANT_FUTURE },

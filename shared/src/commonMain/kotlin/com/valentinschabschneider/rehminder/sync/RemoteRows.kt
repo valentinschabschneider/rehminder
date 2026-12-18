@@ -45,6 +45,8 @@ data class RemoteReminder(
     @SerialName("arrive_by") val arriveBy: String? = null,
     @SerialName("travel_mode") val travelMode: String? = null,
     @SerialName("travel_buffer_min") val travelBufferMin: Int? = null,
+    @SerialName("store_kind") val storeKind: String? = null,
+    @SerialName("store_query") val storeQuery: String? = null,
 )
 
 private fun Long.toIso() = Instant.fromEpochMilliseconds(this).toString()
@@ -98,6 +100,8 @@ internal fun ReminderEntity.toRemote() = RemoteReminder(
     arriveBy = arriveBy?.toIso(),
     travelMode = travelMode,
     travelBufferMin = travelBufferMin,
+    storeKind = storeKind,
+    storeQuery = storeQuery,
 )
 
 /** What this phone has already alerted about stays as it is: other phones don't share it. */
@@ -121,6 +125,8 @@ internal fun RemoteReminder.toEntity(local: ReminderEntity?) = ReminderEntity(
     arriveBy = arriveBy?.toMillis(),
     travelMode = travelMode,
     travelBufferMin = travelBufferMin,
+    storeKind = storeKind,
+    storeQuery = storeQuery,
     // A changed trip is planned again, from scratch.
     leaveAt = local?.leaveAt.takeIf { local?.arriveBy == arriveBy?.toMillis() && local?.travelMode == travelMode },
     tripCheckedAt = local?.tripCheckedAt

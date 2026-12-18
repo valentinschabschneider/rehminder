@@ -63,11 +63,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.valentinschabschneider.rehminder.DevicePermissions
 import com.valentinschabschneider.rehminder.FoundPlace
 import com.valentinschabschneider.rehminder.Suggestion
+import com.valentinschabschneider.rehminder.domain.AnyStore
 import com.valentinschabschneider.rehminder.domain.GeoPoint
+import com.valentinschabschneider.rehminder.domain.StoreType
 import com.valentinschabschneider.rehminder.domain.PlaceTrigger
 import com.valentinschabschneider.rehminder.domain.Reminder
 import com.valentinschabschneider.rehminder.parse.PlaceRequest
 import com.valentinschabschneider.rehminder.ui.AppIcons
+import com.valentinschabschneider.rehminder.ui.storeText
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -97,6 +100,8 @@ import rehminder.shared.generated.resources.place_search_label
 import rehminder.shared.generated.resources.place_search_off
 import rehminder.shared.generated.resources.place_title
 import rehminder.shared.generated.resources.place_use
+import rehminder.shared.generated.resources.store_option
+import rehminder.shared.generated.resources.store_option_detail
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -115,7 +120,8 @@ internal fun PlaceSheet(
         ) {
             if (adding) {
                 // The new place is chosen, so there is nothing left to pick. "When I leave" stays one tap away on the form.
-                AddPlace(viewModel, permissions, request ?: PlaceRequest(), onAdded = onClose)
+                // "Be there by" needs one place to go to.
+                AddPlace(viewModel, permissions, request ?: PlaceRequest(), offerStores = draft.trip == null, onAdded = onClose)
             } else {
                 ChoosePlace(viewModel, draft, onAdd = { adding = true }, onClose)
             }
@@ -133,20 +139,27 @@ private fun ChoosePlace(viewModel: EditViewModel, draft: Reminder, onAdd: () -> 
     Title(Res.string.place_title)
     // "Be there by" always needs a place to go to.
     if (draft.trip == null) {
-        Option(stringResource(Res.string.place_anywhere), draft.place == null) {
-            viewModel.change { it.copy(place = null) }
+        Option(stringResource(Res.string.place_anywhere), !draft.hasPlace) {
+            viewModel.change { it.copy(place = null, anyStore = null) }
             onClose()
+        }
+        // Like a one-time place, a store rule is only offered while this reminder uses it.
+        listOfNotNull(viewModel.original?.anyStore, draft.anyStore).distinct().forEach { store ->
+            StoreOption(store, selected = draft.anyStore == store) {
+                viewModel.useAnyStore(store)
+                onClose()
+            }
         }
     }
     oneTime.forEach { place ->
         Option(place.name, draft.place?.id == place.id, detail = place.address) {
-            viewModel.change { it.copy(place = place) }
+            viewModel.change { it.copy(place = place, anyStore = null) }
         }
     }
     places.forEach { place ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Option(place.name, draft.place?.id == place.id, detail = place.address, modifier = Modifier.weight(1f)) {
-                viewModel.change { it.copy(place = place) }
+                viewModel.change { it.copy(place = place, anyStore = null) }
             }
             if (place.id !in used) {
                 IconButton(onClick = { viewModel.deletePlace(place) }, Modifier.padding(end = 12.dp)) {
@@ -187,6 +200,7 @@ private fun AddPlace(
     viewModel: EditViewModel,
     permissions: DevicePermissions,
     request: PlaceRequest,
+    offerStores: Boolean,
     onAdded: () -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
@@ -289,10 +303,22 @@ private fun AddPlace(
     val chosen = picked
     when {
         chosen?.found != null -> Option(chosen.name, selected = true, detail = chosen.found.address) {}
-        chosen == null -> suggestions.forEach { suggestion ->
-            // Even a single result can be the wrong one, so the user always picks.
-            Option(suggestion.name, selected = false, detail = suggestion.detail, enabled = !busy) {
-                choose(suggestion)
+        chosen == null -> {
+            if (offerStores && query.isNotBlank()) {
+                val chain = AnyStore.chainIn(query, suggestions.map { it.name })
+                val stores = StoreType.matching(query).map(AnyStore::type) + listOfNotNull(chain)
+                stores.forEach { store ->
+                    StoreOption(store, selected = false, enabled = !busy) {
+                        viewModel.useAnyStore(store)
+                        onAdded()
+                    }
+                }
+            }
+            suggestions.forEach { suggestion ->
+                // Even a single result can be the wrong one, so the user always picks.
+                Option(suggestion.name, selected = false, detail = suggestion.detail, enabled = !busy) {
+                    choose(suggestion)
+                }
             }
         }
     }
@@ -327,6 +353,13 @@ private fun AddPlace(
         enabled = chosen != null && !busy && (!save || name.isNotBlank()),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp).heightIn(min = 52.dp),
     ) { Text(stringResource(if (save) Res.string.place_save else Res.string.place_use)) }
+}
+
+/** "Any BILLA nearby": whichever store of the chain or type the user stays at. */
+@Composable
+private fun StoreOption(store: AnyStore, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
+    val text = stringResource(Res.string.store_option, storeText(store)).replaceFirstChar { it.titlecase() }
+    Option(text, selected, detail = stringResource(Res.string.store_option_detail), enabled = enabled, onClick = onClick)
 }
 
 /** Looks like the title field on the reminder screen: tinted, with a line underneath. */

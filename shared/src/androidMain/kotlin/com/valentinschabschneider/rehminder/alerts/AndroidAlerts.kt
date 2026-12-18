@@ -76,6 +76,9 @@ class AndroidAlerts(private val context: Context) : AlertPlatform {
 
     override suspend fun watchPlaces(reminders: List<Reminder>) = places.watch(reminders)
 
+    /** Looks up the stores for "any Billa" again at the next refresh. */
+    fun movedAway() = places.moved()
+
     /** Keeps the notification of a ringing reminder, but without the sound. */
     suspend fun silence(reminder: Reminder) {
         val ringing = notifications.activeNotifications.any {

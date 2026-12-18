@@ -28,8 +28,13 @@ data class Reminder(
     val alerts: AlertState = AlertState(),
     /** "Be at [place] by a time". Then the leave time works like a ringing deadline, with "get ready" before it. */
     val trip: Trip? = null,
+    /** Instead of [place]: whichever store of a chain or type the user stays at. Only on arrival. */
+    val anyStore: AnyStore? = null,
 ) {
     val isDone get() = completedAt != null
+
+    /** True when reaching a place starts the reminder: one place, or any store of a kind. */
+    val hasPlace get() = place != null || anyStore != null
 
     /**
      * The title as lists and alerts show it. The form reads as a sentence ("Remind me to pack swim bag"), so titles
@@ -44,10 +49,10 @@ data class Reminder(
     val dueAt get() = trip?.leaveAt(alerts.leaveAt) ?: deadline
 
     /** A start that depends on time only, not on reaching a place. */
-    private val startsByTime get() = place == null || trip != null
+    private val startsByTime get() = !hasPlace || trip != null
 
     /** The place only matters from the start time on, and only until it has been reached once. */
-    fun isWaitingForPlace(now: Instant) = !isDone && trip == null && place != null && alerts.startedAt == null &&
+    fun isWaitingForPlace(now: Instant) = !isDone && trip == null && hasPlace && alerts.startedAt == null &&
         (notBefore == null || notBefore <= now)
 
     /** When the travel time has to be looked up, or null when that isn't needed (any more). */

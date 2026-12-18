@@ -2,6 +2,8 @@ package com.valentinschabschneider.rehminder.data
 
 import com.valentinschabschneider.rehminder.FoundPlace
 import com.valentinschabschneider.rehminder.domain.AlertState
+import com.valentinschabschneider.rehminder.domain.AnyStore
+import com.valentinschabschneider.rehminder.domain.StoreKind
 import com.valentinschabschneider.rehminder.domain.DeadlineAction
 import com.valentinschabschneider.rehminder.domain.GeoPoint
 import com.valentinschabschneider.rehminder.domain.Place
@@ -128,7 +130,17 @@ internal fun ReminderEntity.toDomain(place: Place?) = Reminder(
         tripCheckedAt = tripCheckedAt?.let(Instant::fromEpochMilliseconds),
     ),
     trip = trip(),
+    anyStore = anyStore(),
 )
+
+private fun ReminderEntity.anyStore(): AnyStore? {
+    val query = storeQuery ?: return null
+    val kind = StoreKind.entries.find { it.storedName == storeKind } ?: return null
+    return AnyStore(kind, query)
+}
+
+/** As in the Supabase check constraint. */
+internal val StoreKind.storedName get() = name.lowercase()
 
 private fun ReminderEntity.trip(): Trip? {
     val arriveBy = arriveBy ?: return null
@@ -146,7 +158,8 @@ internal fun Reminder.toEntity(createdAt: Long, updatedAt: Long) = ReminderEntit
     notBefore = notBefore?.toEpochMilliseconds(),
     placeId = place?.id,
     placeTrigger = when {
-        place == null -> null
+        !hasPlace -> null
+        anyStore != null -> "arrive"
         placeTrigger == PlaceTrigger.Leave -> "leave"
         else -> "arrive"
     },
@@ -166,4 +179,6 @@ internal fun Reminder.toEntity(createdAt: Long, updatedAt: Long) = ReminderEntit
     travelBufferMin = trip?.buffer?.inWholeMinutes?.toInt(),
     leaveAt = alerts.leaveAt?.toEpochMilliseconds(),
     tripCheckedAt = alerts.tripCheckedAt?.toEpochMilliseconds(),
+    storeKind = anyStore?.kind?.storedName,
+    storeQuery = anyStore?.query,
 )

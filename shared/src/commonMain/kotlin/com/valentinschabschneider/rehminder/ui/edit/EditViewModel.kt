@@ -7,6 +7,7 @@ import com.valentinschabschneider.rehminder.FoundPlace
 import com.valentinschabschneider.rehminder.PlaceSearch
 import com.valentinschabschneider.rehminder.data.ReminderRepository
 import com.valentinschabschneider.rehminder.domain.AlertState
+import com.valentinschabschneider.rehminder.domain.AnyStore
 import com.valentinschabschneider.rehminder.domain.GeoPoint
 import com.valentinschabschneider.rehminder.domain.MAX_NOTES_LENGTH
 import com.valentinschabschneider.rehminder.domain.MAX_PLACE_NAME_LENGTH
@@ -163,7 +164,9 @@ class EditViewModel(
         if (!on) return change { it.copy(trip = null) }
         viewModelScope.launch {
             val trip = Trip(arriveBy = nextFullHour(Clock.System.now()), mode = repository.usualTravelMode())
-            change { it.copy(trip = trip, notBefore = null, deadline = null, placeTrigger = PlaceTrigger.Arrive) }
+            change {
+                it.copy(trip = trip, anyStore = null, notBefore = null, deadline = null, placeTrigger = PlaceTrigger.Arrive)
+            }
         }
     }
 
@@ -233,9 +236,12 @@ class EditViewModel(
             isSaved = save,
             locationFetchedAt = found?.let { Clock.System.now() },
         )
-        change { it.copy(place = place) }
+        change { it.copy(place = place, anyStore = null) }
         if (save) viewModelScope.launch { repository.addPlace(place) }
     }
+
+    /** "Any Billa" or "any supermarket". Stores only start a reminder on arrival. */
+    fun useAnyStore(store: AnyStore) = change { it.copy(place = null, anyStore = store, placeTrigger = PlaceTrigger.Arrive) }
 
     fun deletePlace(place: Place) {
         change { if (it.place?.id == place.id) it.copy(place = null) else it }

@@ -30,7 +30,7 @@ import rehminder.shared.generated.resources.permission_turn_on
 /** Asks for one missing permission at a time, and only when a reminder needs it. */
 @Composable
 internal fun PermissionHint(reminders: List<Reminder>, permissions: DevicePermissions) {
-    val needsPlace = reminders.any { it.place != null && it.alerts.startedAt == null }
+    val needsPlace = reminders.any { it.hasPlace && it.alerts.startedAt == null }
     val alerts = needsPlace || reminders.any { it.notBefore != null || it.deadline != null }
     val rings = reminders.any { it.deadline != null && it.deadlineAction == DeadlineAction.Ring }
     when {
