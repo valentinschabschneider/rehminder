@@ -118,6 +118,8 @@ Every table needs row level security, policies and explicit grants, because new 
 
 Migrations reach the hosted project through GitHub Actions (`.github/workflows/database.yml`): every push that touches `supabase/` runs the tests and the linter on a fresh local database, and a push to `main` then applies the new migrations. It needs the repository secrets `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD`. Phones update later than the database, so a migration must keep working with the app that is already installed: add columns, don't rename or drop them.
 
+Pushing a version tag such as `v0.5.0` builds the signed app in GitHub Actions (`.github/workflows/release.yml`) and publishes a GitHub release with `rehminder-0.5.0.apk`. The tag must match `versionName`, and an annotated tag's message (`git tag -a v0.5.0 -m "..."`) becomes the release notes. It needs the repository secrets `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD` and `PLACES_API_KEY`.
+
 ## Add a language
 
 1. Copy `shared/src/commonMain/composeResources/values/strings.xml` to a new folder such as `values-fr` and translate the texts.
